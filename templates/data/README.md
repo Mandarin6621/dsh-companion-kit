@@ -19,7 +19,7 @@
 
 | 文件 | 模块（源码） | 模板是什么 / 谁来写入 |
 |---|---|---|
-| `emotion/v3/state.json` | 情绪 `emotion.js` | `freshState()` 的空白 v3 状态：`version: 3`、`updatedAt: null`、38 项 `values` / `slowValues` / `sensitivity` / `tranches` 全零或空、`relation` 四项各 `0.5`、`needsTally` 八类全零、`relationLog` / `sensitivityLog` / `recent` 空、`rumination` 空对象等。由 `persist()` 写入，首次自动观察、`qq_feel` 或泄压时生成。**不要手填数值**。 |
+| `emotion/v3/state.json` | 情绪 `emotion.js` | `freshState()` 的空白 v3 状态：`version: 3`、`updatedAt: null`；38 项 `values` / `slowValues` 全为 0，`sensitivity` 全为 1，`tranches` 均为空数组；`relation` 四项各 `0.5`、`needsTally` 八类全零、`relationLog` / `sensitivityLog` / `recent` 空、`rumination` 空对象等。由 `persist()` 写入，首次自动观察、`qq_feel` 或泄压时生成。**不要手填数值**。 |
 | `emotion/v3/history.jsonl` | 情绪 `emotion.js` | 0 字节。`persist()` 追加，记录 `observe` / `feel` / `interrupt` / `vent` 等事件（带 `at`、`values`）。只读审计用，不要改。 |
 | `emotion/urge/state.json` | 情绪条 `urge.js` | `fresh()`：`{version:1, above:[], updatedAt:null, lastWakeAt:null}`。`above` 是当前在线上（≥75）的情绪 key，由 `scan()` 维护；别手写。只有 `scan()` 发现跨线/回落或 `recordWake()` 时才写盘，**一直没跨过 75 时可能没有这个文件**，缺失按空态处理。 |
 | `emotion/urge/history.jsonl` | 情绪条 `urge.js`（桥接器调用） | 0 字节。`recordEvent()` / `recordWake()` 追加 `roll` / `heartbeat_roll` / `wake` / `fizzled` / `vent` 等小账。 |

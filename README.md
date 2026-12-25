@@ -1,4 +1,4 @@
-# DSH Companion Kit · DSH 陪伴套件
+﻿# DSH Companion Kit · DSH 陪伴套件
 
 给 **DeepSeek Harness（DSH）** 的 QQ 机器人通道加一层「陪伴」：让接进 QQ 的 AI 助手不只回话，还能慢慢记住共同经历、有会起伏的情绪底色、开口前自己掂量分寸、有自己的念头，会主动想找你说话，每晚写日记，每天做一次自检。
 
@@ -46,7 +46,7 @@ tools/              配套 CLI 脚本：情绪/状态节律/表达关/用语本/
 plugin/             陪伴层插件：基于 dsh-onebot-qq v0.12.1 的修改版 + 模块与安装说明 + 改动概览
 extras/watch-together/   可选组件：陪看浏览器扩展 + 本地看片管线
 docs/               模块说明 modules.md、《养鱼手记》、文档索引
-examples/           全是虚构数据的示例（整理中）
+examples/           全是虚构数据的示例（阿澈×小满）
 ```
 
 各部分入口文档：[tools/README.md](tools/README.md)、[plugin/README.md](plugin/README.md)、[extras/watch-together/README.md](extras/watch-together/README.md)、[docs/README.md](docs/README.md)。

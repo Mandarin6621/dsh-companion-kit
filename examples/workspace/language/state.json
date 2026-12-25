@@ -1,0 +1,431 @@
+{
+  "version": 2,
+  "createdAt": "2026-12-21T16:00:00.000Z",
+  "updatedAt": "2026-12-24T14:35:00.000Z",
+  "seq": 7,
+  "turnSeq": 8,
+  "items": [
+    {
+      "id": "lg-20261223-082300-001",
+      "kind": "exemplar",
+      "content": "太阳好就出门走两步，别一上午都坐着。",
+      "situation": "早安时他说今天太阳不错",
+      "emotions": [
+        "期待"
+      ],
+      "source": "我的尝试",
+      "origin": "coined",
+      "topics": [
+        "太阳",
+        "散步"
+      ],
+      "addressee": [
+        "阿澈"
+      ],
+      "scenes": [
+        "他发来早安，提到天气不错",
+        "早安时他说今天太阳不错"
+      ],
+      "angle": "劝他别坐一上午",
+      "variants": [],
+      "avoid": [],
+      "leadIn": "",
+      "strength": 0.6,
+      "evidence": {
+        "worked": 1,
+        "backfired": 0,
+        "awkward": 0,
+        "neutral": 0
+      },
+      "stage": "common",
+      "trialsLeft": 2,
+      "trialDeadline": null,
+      "restUntil": null,
+      "lastRecommendedTurn": 0,
+      "uses": [
+        {
+          "at": "2026-12-23T00:26:00.000Z",
+          "messageId": "demo-m-005",
+          "chatId": "private:demo-ache",
+          "via": "exemplar",
+          "turn": 2
+        }
+      ],
+      "useCount": 1,
+      "positiveDays": [
+        "2026-12-23"
+      ],
+      "entryRoute": "fast",
+      "createdAt": "2026-12-23T00:23:00.000Z",
+      "updatedAt": "2026-12-23T01:05:00.000Z",
+      "lastUsedAt": "2026-12-23T00:26:00.000Z",
+      "lastFeedbackAt": "2026-12-23T01:05:00.000Z",
+      "muted": false,
+      "firstUsedAt": "2026-12-23T00:26:00.000Z"
+    },
+    {
+      "id": "lg-20261223-130630-002",
+      "kind": "exemplar",
+      "content": "交了就卸下一块石头，先歇会儿，别马上又给自己派活。",
+      "situation": "他终于交掉了拖了两天的表",
+      "emotions": [
+        "欣慰"
+      ],
+      "source": "我的尝试",
+      "origin": "coined",
+      "topics": [
+        "工作",
+        "松快"
+      ],
+      "addressee": [
+        "阿澈"
+      ],
+      "scenes": [
+        "他说交完表了",
+        "他终于交掉了拖了两天的表"
+      ],
+      "angle": "替他松快，也劝他别马上又派活",
+      "variants": [],
+      "avoid": [],
+      "leadIn": "",
+      "strength": 0.5,
+      "evidence": {
+        "worked": 0,
+        "backfired": 0,
+        "awkward": 0,
+        "neutral": 0
+      },
+      "stage": "common",
+      "trialsLeft": 2,
+      "trialDeadline": null,
+      "restUntil": null,
+      "lastRecommendedTurn": 0,
+      "uses": [
+        {
+          "at": "2026-12-23T05:07:00.000Z",
+          "messageId": "demo-m-007",
+          "chatId": "private:demo-ache",
+          "via": "exemplar",
+          "turn": 3
+        }
+      ],
+      "useCount": 1,
+      "positiveDays": [],
+      "entryRoute": "fast",
+      "createdAt": "2026-12-23T05:06:30.000Z",
+      "updatedAt": "2026-12-23T05:07:00.000Z",
+      "lastUsedAt": "2026-12-23T05:07:00.000Z",
+      "lastFeedbackAt": null,
+      "muted": false,
+      "firstUsedAt": "2026-12-23T05:07:00.000Z"
+    },
+    {
+      "id": "lg-20261223-204150-003",
+      "kind": "schema",
+      "content": "要是哪句[让你不舒服/让你觉得像在应付]，你直接[点出来/告诉我]",
+      "situation": "他带着情绪问我是不是在应付",
+      "emotions": [
+        "委屈",
+        "担心"
+      ],
+      "source": "我的尝试",
+      "origin": "coined",
+      "topics": [
+        "误会",
+        "沟通"
+      ],
+      "addressee": [
+        "阿澈"
+      ],
+      "scenes": [
+        "他问是不是对谁都这种语气",
+        "他带着情绪问我是不是在应付"
+      ],
+      "angle": "把话说明白，也邀请他直说",
+      "variants": [
+        "要是哪句让你觉得像在应付，你直接点出来"
+      ],
+      "avoid": [],
+      "leadIn": "",
+      "strength": 0.6,
+      "evidence": {
+        "worked": 1,
+        "backfired": 0,
+        "awkward": 0,
+        "neutral": 0
+      },
+      "stage": "common",
+      "trialsLeft": 2,
+      "trialDeadline": null,
+      "restUntil": null,
+      "lastRecommendedTurn": 0,
+      "uses": [
+        {
+          "at": "2026-12-23T12:42:00.000Z",
+          "messageId": "demo-m-009",
+          "chatId": "private:demo-ache",
+          "via": "schema",
+          "turn": 4
+        }
+      ],
+      "useCount": 1,
+      "positiveDays": [
+        "2026-12-23"
+      ],
+      "entryRoute": "fast",
+      "createdAt": "2026-12-23T12:41:50.000Z",
+      "updatedAt": "2026-12-23T12:50:00.000Z",
+      "lastUsedAt": "2026-12-23T12:42:00.000Z",
+      "lastFeedbackAt": "2026-12-23T12:50:00.000Z",
+      "muted": false,
+      "firstUsedAt": "2026-12-23T12:42:00.000Z"
+    },
+    {
+      "id": "lg-20261223-210000-004",
+      "kind": "habit",
+      "content": "他报忧的时候，先接住情绪，别急着给一串建议。",
+      "situation": "他累了或烦了来找我时",
+      "emotions": [
+        "担心"
+      ],
+      "source": "我的尝试",
+      "origin": "coined",
+      "topics": [
+        "情绪",
+        "安慰"
+      ],
+      "addressee": [
+        "阿澈"
+      ],
+      "scenes": [
+        "他下班后说累",
+        "他语气变冲时",
+        "他累了或烦了来找我时"
+      ],
+      "angle": "先听，再想办法",
+      "variants": [],
+      "avoid": [],
+      "leadIn": "",
+      "strength": 0.5,
+      "evidence": {
+        "worked": 0,
+        "backfired": 0,
+        "awkward": 0,
+        "neutral": 0
+      },
+      "stage": "common",
+      "trialsLeft": 0,
+      "trialDeadline": null,
+      "restUntil": null,
+      "lastRecommendedTurn": 0,
+      "uses": [],
+      "useCount": 0,
+      "positiveDays": [],
+      "entryRoute": "fast",
+      "createdAt": "2026-12-23T13:00:00.000Z",
+      "updatedAt": "2026-12-23T13:00:00.000Z",
+      "lastUsedAt": null,
+      "lastFeedbackAt": null,
+      "muted": false
+    },
+    {
+      "id": "lg-20261223-210100-005",
+      "kind": "pose",
+      "content": "他话里带刺时，先把语气放软，不急着追问。",
+      "situation": "他带着情绪问我是不是在敷衍",
+      "emotions": [
+        "担心",
+        "委屈"
+      ],
+      "source": "我的尝试",
+      "origin": "coined",
+      "topics": [
+        "误会",
+        "语气"
+      ],
+      "addressee": [
+        "阿澈"
+      ],
+      "scenes": [
+        "他语气冲的时候",
+        "他带着情绪问我是不是在敷衍"
+      ],
+      "angle": "先放软，再说清楚",
+      "variants": [],
+      "avoid": [],
+      "leadIn": "",
+      "strength": 0.5,
+      "evidence": {
+        "worked": 0,
+        "backfired": 0,
+        "awkward": 0,
+        "neutral": 0
+      },
+      "stage": "common",
+      "trialsLeft": 0,
+      "trialDeadline": null,
+      "restUntil": null,
+      "lastRecommendedTurn": 0,
+      "uses": [],
+      "useCount": 0,
+      "positiveDays": [],
+      "entryRoute": "fast",
+      "createdAt": "2026-12-23T13:01:00.000Z",
+      "updatedAt": "2026-12-23T13:01:00.000Z",
+      "lastUsedAt": null,
+      "lastFeedbackAt": null,
+      "muted": false
+    },
+    {
+      "id": "lg-20261223-210200-006",
+      "kind": "counter",
+      "content": "别用『我早就说过』去堵他的话，尤其在他累的时候。",
+      "situation": "他累了、说错话又道歉的时候",
+      "emotions": [],
+      "source": "碰壁后记下",
+      "origin": "other",
+      "topics": [
+        "语气",
+        "分寸"
+      ],
+      "addressee": [
+        "阿澈"
+      ],
+      "scenes": [
+        "他状态差说重了话之后",
+        "他累了、说错话又道歉的时候"
+      ],
+      "angle": "别翻旧账，别抓着一句不放",
+      "variants": [],
+      "avoid": [],
+      "leadIn": "",
+      "strength": 0.5,
+      "evidence": {
+        "worked": 0,
+        "backfired": 0,
+        "awkward": 0,
+        "neutral": 0
+      },
+      "stage": "common",
+      "trialsLeft": 0,
+      "trialDeadline": null,
+      "restUntil": null,
+      "lastRecommendedTurn": 0,
+      "uses": [],
+      "useCount": 0,
+      "positiveDays": [],
+      "entryRoute": "fast",
+      "createdAt": "2026-12-23T13:02:00.000Z",
+      "updatedAt": "2026-12-23T13:02:00.000Z",
+      "lastUsedAt": null,
+      "lastFeedbackAt": null,
+      "muted": false
+    }
+  ],
+  "heard": [
+    {
+      "id": "hd-20261224-223500-007",
+      "content": "慢慢来，比较快",
+      "meaning": "劝人别着急的一句常见话",
+      "preTone": "轻",
+      "preScenes": [
+        "安慰着急的人"
+      ],
+      "preEmotions": [],
+      "preCaution": "只在安慰的场合用，别拿去催促",
+      "confidence": "存疑",
+      "distinctUsers": 1,
+      "sourceCount": 1,
+      "samples": [
+        "慢慢来，比较快。"
+      ],
+      "sourceUrl": "",
+      "status": "heard",
+      "createdAt": "2026-12-24T14:35:00.000Z",
+      "updatedAt": "2026-12-24T14:35:00.000Z"
+    }
+  ],
+  "feedbackLog": [
+    {
+      "at": "2026-12-23T01:05:00.000Z",
+      "type": "feedback",
+      "result": "管用",
+      "resultKey": "worked",
+      "note": "他回得轻快，像是听进去了",
+      "itemId": "lg-20261223-082300-001",
+      "matched": [
+        "lg-20261223-082300-001"
+      ],
+      "changes": [
+        {
+          "id": "lg-20261223-082300-001",
+          "strength": 0.6,
+          "muted": false,
+          "stage": "common"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-23T12:50:00.000Z",
+      "type": "feedback",
+      "result": "管用",
+      "resultKey": "worked",
+      "note": "把话说开后，他也软下来道歉了",
+      "itemId": "lg-20261223-204150-003",
+      "matched": [
+        "lg-20261223-204150-003"
+      ],
+      "changes": [
+        {
+          "id": "lg-20261223-204150-003",
+          "strength": 0.6,
+          "muted": false,
+          "stage": "common"
+        }
+      ]
+    }
+  ],
+  "usageLog": [
+    {
+      "at": "2026-12-23T00:26:00.000Z",
+      "type": "use",
+      "messageId": "demo-m-005",
+      "chatId": "private:demo-ache",
+      "matched": [
+        "lg-20261223-082300-001"
+      ]
+    },
+    {
+      "at": "2026-12-23T05:07:00.000Z",
+      "type": "use",
+      "messageId": "demo-m-007",
+      "chatId": "private:demo-ache",
+      "matched": [
+        "lg-20261223-130630-002"
+      ]
+    },
+    {
+      "at": "2026-12-23T12:42:00.000Z",
+      "type": "use",
+      "messageId": "demo-m-009",
+      "chatId": "private:demo-ache",
+      "matched": [
+        "lg-20261223-204150-003"
+      ]
+    }
+  ],
+  "injections": [],
+  "daily": {
+    "date": "2026-12-23",
+    "newCount": 0,
+    "disposeCount": 0,
+    "rec": {}
+  },
+  "context": {
+    "chatId": "private:demo-ache",
+    "text": "明天想把阳台那几个旧花盆收一收，一直没动弹。",
+    "at": 1798109880000
+  },
+  "turnMemo": null,
+  "lastTurnChatId": "private:demo-ache"
+}

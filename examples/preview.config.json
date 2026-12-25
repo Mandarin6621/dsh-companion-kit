@@ -1,0 +1,6 @@
+{
+  "_comment": "只读预览用的 tools 配置：dataDir 指向仓库里的全虚构示例。不要用它连接真实数据，也不要让插件直接写这个目录（要试用请先复制到临时目录）。",
+  "dataDir": "examples/workspace",
+  "pluginDir": "plugin/dsh-onebot-qq/lib",
+  "timezone": "Asia/Shanghai"
+}

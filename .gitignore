@@ -9,13 +9,13 @@ __pycache__/
 config.json
 *.local.*
 
-# runtime data (never commit personal data)
-data/
-logs/
-state/
-backups/
-tmp/
-media-out/
+# runtime data (never commit personal data) — anchored to repo root so templates/data and examples stay tracked
+/data/
+/logs/
+/state/
+/backups/
+/tmp/
+/media-out/
 *.log
 *.bak
 *.bak-*

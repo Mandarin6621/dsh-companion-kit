@@ -242,7 +242,10 @@ function usage() {
     if (o.lookout) L.push(`  预判(lookout): 累计预测 ${o.lookout.predictedTotal} / 对账 ${o.lookout.reviewedTotal}；今日预测 ${o.lookout.predictedToday} / 对账 ${o.lookout.reviewedToday}`);
     if (o.gate) L.push(`  表达关(expression gate): 判断小账累计 ${o.gate.decidedTotal} 条，对账 ${o.gate.reviewedTotal} 条`);
     if (o.diary) L.push(`  日记(journal): 共 ${o.diary.count} 篇，最新 ${o.diary.latest || '无'}（${o.diary.latestMtime || ''}）`);
-    if (o.vault) L.push(`  长期记忆: auto-memory ${kb(o.vault['auto-memory.md']?.size)}（${o.vault['auto-memory.md']?.mtime}），INDEX ${kb(o.vault['INDEX.md']?.size)}，preferences ${kb(o.vault['preferences.md']?.size)}，self ${kb(o.vault['self.md']?.size)}`);
+    if (o.vault) {
+      const mem = (k) => { const v = o.vault[k]; return v ? `${kb(v.size)}（${v.mtime || '更新时间未知'}）` : '缺失'; };
+      L.push(`  长期记忆: auto-memory ${mem('auto-memory.md')}，INDEX ${mem('INDEX.md')}，preferences ${mem('preferences.md')}，self ${mem('self.md')}`);
+    }
     if (o.selfcheck) L.push(`  每日自检日志: 已有 ${o.selfcheck.logs.length} 天（最新 ${o.selfcheck.logs[o.selfcheck.logs.length - 1] || '无'}）`);
     L.push('■ 开销与速度（今日会话，cost-scan 估算）');
     if (o.usage && !o.usage.error) {

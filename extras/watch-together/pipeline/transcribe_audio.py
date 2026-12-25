@@ -61,9 +61,13 @@ def main():
     language = args.language if args.language is not None else cfg["asr_language"]
     language = (language or "").strip()
 
-    from faster_whisper import WhisperModel
-    import wave
-    import numpy as np
+    try:
+        from faster_whisper import WhisperModel
+        import wave
+        import numpy as np
+    except ImportError as e:
+        print(f"MISSING_DEPENDENCY: {e}。请先执行 pip install -r requirements.txt", file=sys.stderr)
+        sys.exit(2)
 
     # read 16k mono s16 wav directly (avoids PyAV decode differences in faster-whisper)
     with wave.open(args.audio, "rb") as w:

@@ -53,7 +53,7 @@
 
 **先备份，先在测试 profile 里试。** 这是手动覆盖的派生包，不通过上游的 npm 包名单独发行；`dsh plugin ... add` 拉到的同名包是上游版本，不会自动包含本目录的改动。
 
-1. **准备上游 v0.12.1 环境。** 按上游 v0.12.1 的安装说明，让目标 DSH profile 具备 v0.12.1 的 QQ 通道及其依赖和挂载。本包含完整运行文件，但**不含 `node_modules`**；peer 依赖由 DSH 宿主解析，普通依赖由 profile 安装。不要用 npm 安装本目录来重新解析依赖，也不要删除 profile 里别的依赖。
+1. **准备上游 v0.12.1 环境。** 按上游 v0.12.1 的安装说明，让目标 DSH profile 先具备并跑通 v0.12.1 的 QQ 通道及其依赖和挂载（例如先按上游说明安装 `dsh-onebot-qq@0.12.1`，确认 profile 的 `node_modules` 里已有所需依赖）。本包含完整运行文件，但**不含 `node_modules`**；peer 依赖（如 `@deepseek-ai/schemastery`）由 DSH 宿主解析，普通依赖由 profile 安装。不要用 npm 安装本目录来重新解析依赖，也不要删除 profile 里别的依赖。若在干净目录直接用裸 Node `import('./lib/index.js')` 报 `ERR_MODULE_NOT_FOUND '@deepseek-ai/schemastery'`，是缺 DSH 宿主的 peer 依赖，不是本包缺文件；只有装在 DSH profile 里并由宿主加载才具备这些依赖。
 2. **停掉 DSH，备份原插件目录。** 目标位置通常是 `<DSH_HOME>/profiles/<profile>/node_modules/dsh-onebot-qq`。把整个原目录复制到一个备份位置，不要在 profile 里留下同名冲突目录。
 3. **用整包替换。** 把本目录的 [dsh-onebot-qq/](dsh-onebot-qq/) 完整复制到上述位置，目录名必须仍叫 `dsh-onebot-qq`。它会覆盖上游同版本的实现；`package.json`、`LICENSE`、`cordis.patch.yml` 必须一起保留。不要把 `.bak` 备份再放进包里。
 4. **配置与启动。** 上游已有的 profile 挂载（`dsh-onebot-qq` 主条目、`dsh-onebot-qq/settings-remote` 以及 `dsh-onebot` 的 config）继续使用。包内 [cordis.patch.yml](dsh-onebot-qq/cordis.patch.yml) 只声明入口，不要为它再写一份重复 insert。陪伴层新增开关写在 profile 的 `dsh-onebot` config 中，如下表。

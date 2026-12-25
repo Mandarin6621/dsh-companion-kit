@@ -93,9 +93,13 @@ def main():
     print(f"FRAMES {len(frames)}", flush=True)
 
     # import heavy libs only after arg parse
-    import torch
-    from PIL import Image
-    from transformers import AutoModel, AutoTokenizer
+    try:
+        import torch
+        from PIL import Image
+        from transformers import AutoModel, AutoTokenizer
+    except ImportError as e:
+        print(f"MISSING_DEPENDENCY: {e}。请先执行 pip install -r requirements.txt", file=sys.stderr)
+        sys.exit(2)
 
     dtype_name = cfg["vlm_dtype"]
     torch_dtype = getattr(torch, dtype_name, None)

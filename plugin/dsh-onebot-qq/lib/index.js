@@ -51,7 +51,7 @@ try {
     ({ resolveUserQuestions } = await import('./ask-tool.js'));
 }
 catch (error) {
-    console.error('[dsh-onebot] 挂载失败：peer 依赖解析失败或关键模块缺失 —— 部署副本必须带完整 node_modules 链接集（scripts/link-host.sh 产物），只复制 lib/ 不够。原始错误：' + (error instanceof Error ? error.message : String(error)));
+    console.error('[dsh-onebot] 挂载失败：peer 依赖解析失败或关键模块缺失 —— 需要 DSH 宿主提供 peer 依赖（如 @deepseek-ai/schemastery 等）并保证本包 lib 完整；单独用裸 Node 导入 index.js 会缺宿主依赖。原始错误：' + (error instanceof Error ? error.message : String(error)));
     throw error;
 }
 export const name = 'dsh-onebot';

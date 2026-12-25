@@ -1,34 +1,31 @@
 {
-  "_comment": "示例配置（草稿）：字段名与结构仍在整理，安装方式尚未定稿。所有值都是占位符，请复制为 config.json 后填你自己的。",
-  "owner": {
-    "displayName": "{{你在它那儿的称呼}}",
-    "qq": "{{主人的 QQ 号，可留空}}"
-  },
-  "companion": {
-    "name": "{{给它起的名字}}",
-    "personaTemplate": "templates/persona-template.md"
-  },
-  "paths": {
-    "workspace": "{{数据与状态放哪儿}}",
-    "diaryDir": "{{日记目录}}",
-    "memoryVault": "{{长期记忆目录}}"
-  },
-  "modules": {
-    "emotion": true,
-    "memoryBox": true,
-    "thoughts": true,
-    "ledger": true,
-    "phrasing": true,
-    "expressionGate": true,
-    "lookout": true,
-    "heartbeat": { "enabled": true, "quietHours": [] },
-    "journal": { "enabled": true, "time": "23:20" },
-    "selfcheck": { "enabled": true, "time": "10:00" },
-    "bodyState": true
-  },
-  "watchTogether": {
-    "enabled": false,
-    "modelsDir": "{{本地模型目录，自行下载}}",
-    "vramBusyThresholdMiB": 2300
-  }
+  "mode": "forward",
+  "url": "ws://127.0.0.1:3001",
+  "accessToken": "",
+  "botQQ": "<机器人的 QQ 号>",
+  "adminUsers": ["<管理员 QQ 号>"],
+  "dmPolicy": "open",
+  "groupPolicy": "disabled",
+  "allowAllUsers": false,
+  "requireMention": true,
+
+  "workspacePath": "<陪伴数据工作区目录>",
+  "mediaDir": "",
+  "proactiveStateFile": "",
+  "dmPromptFile": "",
+
+  "emotionEnabled": true,
+  "slowLayerEnabled": true,
+  "relationLayerEnabled": true,
+  "emotionUrgeEnabled": true,
+  "gateEnabled": true,
+  "languageEnabled": true,
+  "ledgerEnabled": true,
+  "memoryBoxEnabled": true,
+  "thoughtBookEnabled": true,
+  "lookoutEnabled": true,
+  "heartbeatLedgerEnabled": true,
+  "dndHardGateEnabled": true,
+  "bodyEnabled": true,
+  "bodyCouplingEnabled": true
 }

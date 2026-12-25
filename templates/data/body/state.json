@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "createdAt": null,
+  "updatedAt": null,
+  "energy": 0.75,
+  "sleepiness": 0.2,
+  "social": 0.6,
+  "curiosity": 0.65,
+  "lastInteractionAt": null,
+  "counts": {
+    "inbound": 0,
+    "outbound": 0,
+    "heartbeat": 0
+  }
+}

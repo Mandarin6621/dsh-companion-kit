@@ -1,0 +1,24 @@
+{
+  "version": 2,
+  "createdAt": null,
+  "updatedAt": null,
+  "seq": 0,
+  "turnSeq": 0,
+  "items": [],
+  "heard": [],
+  "feedbackLog": [],
+  "usageLog": [],
+  "injections": [],
+  "daily": {
+    "date": null,
+    "newCount": 0,
+    "disposeCount": 0,
+    "rec": {}
+  },
+  "context": {
+    "chatId": "",
+    "text": "",
+    "at": 0
+  },
+  "turnMemo": null
+}

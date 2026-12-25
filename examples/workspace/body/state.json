@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "createdAt": "2026-12-21T16:00:00.000Z",
+  "updatedAt": "2026-12-24T15:30:25.000Z",
+  "energy": 0.4781,
+  "sleepiness": 0.4429,
+  "social": 0.15,
+  "curiosity": 0.697,
+  "lastInteractionAt": "2026-12-24T11:01:00.000Z",
+  "counts": {
+    "inbound": 9,
+    "outbound": 10,
+    "heartbeat": 7
+  }
+}

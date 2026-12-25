@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "Watch Together · 陪看助手",
+  "short_name": "陪看助手",
+  "version": "0.2.0",
+  "description": "只在抖音页面待命；只有你点扩展、按快捷键或本机助手明确请求时，才把当前视频链接递给本机。",
+  "permissions": ["tabs", "scripting", "storage"],
+  "host_permissions": ["https://www.douyin.com/*"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    {
+      "matches": ["https://www.douyin.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_title": "Watch Together · 陪看助手",
+    "default_popup": "popup.html"
+  },
+  "options_ui": {
+    "page": "options.html",
+    "open_in_tab": false
+  },
+  "commands": {
+    "grab-current": {
+      "suggested_key": { "default": "Alt+Shift+Y" },
+      "description": "把当前抖音视频链接递给本机"
+    }
+  }
+}

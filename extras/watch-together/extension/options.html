@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Watch Together · 本机地址</title>
+<style>
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; color: #22356b; background: #f7fbff; }
+  .wrap { padding: 18px 20px 20px; max-width: 560px; }
+  h1 { font-size: 16px; margin: 0 0 6px; }
+  .sub { font-size: 12.5px; color: #6b80a8; line-height: 1.6; margin: 0 0 14px; }
+  label { font-size: 12.5px; color: #47608f; display: block; margin-bottom: 5px; }
+  .row { display: flex; gap: 7px; align-items: center; }
+  input { flex: 1; min-width: 0; height: 34px; border: 1px solid #b9d7f7; border-radius: 8px; padding: 0 9px; font-size: 13px; outline: none; box-sizing: border-box; }
+  input:focus { border-color: #6db6ff; }
+  button { height: 34px; border: none; border-radius: 8px; padding: 0 13px; background: #3b8ef0; color: #fff; font-size: 12.5px; cursor: pointer; white-space: nowrap; }
+  button.ghost { background: #e7f2ff; color: #2f6fc7; }
+  .msg { min-height: 20px; font-size: 12.5px; margin: 10px 0 0; }
+  .msg.ok { color: #14845a; }
+  .msg.bad { color: #c0392b; }
+  .tip { font-size: 12px; color: #7a8fb5; line-height: 1.6; margin: 14px 0 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>本机桥接地址</h1>
+  <p class="sub">扩展只允许连接本机回环地址：ws://127.0.0.1:端口 或 ws://localhost:端口（也支持 wss）。默认端口 17321。保存后后台会自动重连。</p>
+  <label for="endpoint">WebSocket 地址</label>
+  <div class="row">
+    <input id="endpoint" type="text" spellcheck="false" autocomplete="off" placeholder="ws://127.0.0.1:17321">
+    <button id="save">保存</button>
+    <button id="reset" class="ghost">恢复默认</button>
+  </div>
+  <p id="msg" class="msg"></p>
+  <p class="tip">这个地址是你的本机「桥接程序」监听的 WebSocket 入口，不是抖音的地址。扩展自身不包含看片脚本，需要你或你的助手提供一个监听该端口的本机服务；协议见仓库 README。</p>
+</div>
+<script src="options.js"></script>
+</body>
+</html>

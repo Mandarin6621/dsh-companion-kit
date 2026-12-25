@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Watch Together · 陪看助手</title>
+<style>
+  body { margin: 0; width: 330px; font-family: system-ui, -apple-system, "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif; color: #22356b; background: #f7fbff; }
+  .wrap { padding: 14px 16px 16px; }
+  h1 { font-size: 15px; margin: 0 0 5px; display: flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #c0c9d8; display: inline-block; flex: none; }
+  .dot.on { background: #22b573; box-shadow: 0 0 0 3px rgba(34, 181, 115, .16); }
+  .sub { font-size: 12px; color: #6b80a8; line-height: 1.55; margin: 0 0 10px; }
+  .box { background: #fff; border: 1px solid #d4e6fb; border-radius: 10px; padding: 8px 10px; font-size: 12px; color: #47608f; margin-bottom: 10px; word-break: break-all; line-height: 1.5; }
+  .box div + div { margin-top: 2px; }
+  label { font-size: 12px; color: #47608f; display: block; margin-bottom: 4px; line-height: 1.45; }
+  .row { display: flex; gap: 6px; align-items: center; }
+  .row + .row, .row + label, #grab + #reconnect { margin-left: 0; }
+  #grab { margin-bottom: 10px; }
+  input { flex: 1; min-width: 0; height: 30px; border: 1px solid #b9d7f7; border-radius: 8px; padding: 0 8px; font-size: 12px; outline: none; box-sizing: border-box; }
+  input:focus { border-color: #6db6ff; }
+  button { height: 30px; border: none; border-radius: 8px; padding: 0 11px; background: #3b8ef0; color: #fff; font-size: 12px; cursor: pointer; white-space: nowrap; }
+  button:disabled { opacity: .55; cursor: default; }
+  button.ghost { background: #e7f2ff; color: #2f6fc7; }
+  button.grow { flex: 1; }
+  button.linkbtn { height: auto; padding: 0; background: none; color: #2f6fc7; text-decoration: underline; font-size: 11.5px; }
+  .tip { font-size: 11.5px; color: #7a8fb5; line-height: 1.55; margin: 10px 0 0; }
+  .tip b { color: #47608f; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><span id="dot" class="dot"></span>Watch Together · 陪看助手</h1>
+  <p class="sub">只在 douyin.com 待命。只有你点下面按钮、按快捷键，或本机助手明确请求时，才读取当前这条视频的链接递给本机。</p>
+  <div class="box" id="status">正在检查本机连接…</div>
+  <div class="row">
+    <button id="grab" class="grow">递当前这条</button>
+    <button id="reconnect" class="ghost">重连</button>
+  </div>
+  <label for="manual">抓不到？把抖音「分享 → 复制链接」得到的链接贴这里：</label>
+  <div class="row">
+    <input id="manual" type="text" placeholder="https://www.douyin.com/video/…">
+    <button id="sendManual">递给本机</button>
+  </div>
+  <p class="tip">快捷键默认 <b>Alt+Shift+Y</b>，可在 <b>edge://extensions/shortcuts</b>（Chrome 为 <b>chrome://extensions/shortcuts</b>）修改。本机地址默认 <b>ws://127.0.0.1:17321</b>，<button id="openOptions" class="linkbtn" type="button">改地址</button>。</p>
+</div>
+<script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# watch-together 本地看片管线依赖（Python 3.10+）
+# PyTorch 请先按本机显卡/驱动，从 pytorch.org 安装匹配 CUDA 的 wheel，再装本文件其余包。
+torch
+torchvision
+transformers
+accelerate
+timm
+bitsandbytes
+Pillow
+numpy
+faster-whisper
+# 仅抓取（fetch_video.py / download_*.py）需要：
+playwright
+requests

@@ -1,0 +1,931 @@
+/**
+ * Inbound pipeline (M2-D1-PR4): the OneBot-11 → agent-turn path. Two pieces:
+ * `normalizeOneBot11`, the pure protocol-adaptation seam that reduces one
+ * raw message event to a neutral NormalizedInbound (null = not processable),
+ * and `InboundPipeline`, which runs the normalized message through the
+ * policy gate → mention gate → command router → media resolution →
+ * quote/forward expansion → rate limit → turn dispatch. Extracted verbatim
+ * from bridge.ts — gate order, prefix assembly, media annotation and
+ * rate-limit behavior are identical; the bridge keeps same-name facade
+ * methods so the onFrame call site, the command table and the M2-T0
+ * pipeline-order overrides keep working unchanged.
+ * @module dsh-onebot/inbound
+ */
+import { writeFile } from 'node:fs/promises';
+import { extForInboundName } from './media.js';
+import { transcriptLabel } from './stt.js';
+import { cqUnescape, detectExplicitMention, detectMention, detectWakeName, parseMessage, segmentText, stripLeadingBotMention } from './cq.js';
+import { gifFramesNote } from './gif-sheet.js';
+import { buildChatId, buildDirectMessagePrefix, buildGroupMessagePrefix, buildPlainDirectHeader, buildPlainGroupHeader, classifyUserRole, dmAllowed, groupAllowed, RESTRICTED_PREFIX, sanitizeNickname, splitChatId, wrapPlainMessage, wrapUserMessage, } from './chat.js';
+import { resolveNoticeText } from './notices.js';
+import { describeError } from './errors.js';
+import { currentTrace, TRACE_REASONS } from './trace.js';
+/**
+ * Reduce one raw OneBot 11 event to the neutral inbound shape, or null when
+ * the event is not a processable chat message (notice/recall, meta, unknown
+ * message_type, or a missing sender id). Pure: no I/O, no state — the
+ * connection's self_id learning stays in the transport layer and the
+ * ignoreSelf comparison stays in the pipeline (both are runtime state).
+ */
+export function normalizeOneBot11(event) {
+    const messageType = event.message_type;
+    if (messageType !== 'private' && messageType !== 'group')
+        return null;
+    const userId = String(event.user_id ?? '');
+    if (userId === '')
+        return null;
+    const kind = messageType === 'private' ? 'private' : 'group';
+    const groupId = kind === 'group' ? String(event.group_id ?? '') : '';
+    const chatId = buildChatId(kind, kind === 'private' ? userId : groupId);
+    const segments = Array.isArray(event.message) ? event.message : undefined;
+    const raw = typeof event.raw_message === 'string' ? event.raw_message : String(event.message ?? '');
+    const messageId = event.message_id === undefined || event.message_id === null
+        ? undefined
+        : String(event.message_id);
+    const parsed = parseMessage(segments, raw);
+    const sender = event.sender ?? {};
+    const nickname = typeof sender.card === 'string' && sender.card !== ''
+        ? sender.card
+        : typeof sender.nickname === 'string' && sender.nickname !== ''
+            ? sender.nickname
+            : userId;
+    return {
+        kind,
+        userId,
+        groupId,
+        chatId,
+        segments,
+        raw,
+        text: parsed.text,
+        media: parsed.media,
+        replyId: parsed.replyId,
+        forwardId: parsed.forwardId,
+        messageId,
+        nickname,
+        // T1 (PR port): 保留事件时间（Unix 秒）供时间戳前缀使用；无效值归 0，
+        // 前缀侧退回当前时间。
+        time: Number(event.time) || 0,
+    };
+}
+/** W2-②: default (chatId, message_id) dedup window, aligned with the MIT
+ * competitor's dedupWindowSeconds (300s). */
+export const DEFAULT_DEDUP_WINDOW_SECONDS = 300;
+/** W2-②: max entries kept in the dedup window map (LRU-evicted beyond this)
+ * so a flood of distinct message_ids cannot grow memory unbounded. */
+export const DEDUP_MAX_ENTRIES = 4096;
+/**
+ * The inbound pipeline: one normalized OneBot event → one agent turn.
+ * Owns media resolution, quote/forward expansion and the B7 rate limit;
+ * turn dispatch stays behind the context callback.
+ */
+export class InboundPipeline {
+    ctx;
+    /** W2-② dedup knobs (see InboundPipelineOptions). */
+    dedupMaxEntries;
+    now;
+    /** W2-② dedup window state: "chatId#messageId" → first-seen epoch ms, in
+     * insertion order (Map) so the oldest entry is the LRU victim. */
+    seenMessages = new Map();
+    constructor(ctx, options = {}) {
+        this.ctx = ctx;
+        this.dedupMaxEntries = options.dedupMaxEntries ?? DEDUP_MAX_ENTRIES;
+        this.now = options.now ?? Date.now;
+    }
+    /** W1/T5 health snapshot: how many message_ids are currently held in the
+     * dedup window (LRU-capped; see DEDUP_MAX_ENTRIES). */
+    get dedupWindowEntries() {
+        return this.seenMessages.size;
+    }
+    async processInbound(inbound) {
+        if (this.duplicated(inbound))
+            return;
+        const { kind, userId, groupId, chatId } = inbound;
+        if (this.ctx.config.ignoreSelf && this.ctx.selfId() !== '' && userId === this.ctx.selfId()) {
+            // pipeline-hooks.md #5: this drop used to be fully silent.
+            this.ctx.log('debug', '机器人自己的消息已忽略: ' + chatId);
+            currentTrace()?.emit('self', { ok: false, reason: TRACE_REASONS.inboundSelf });
+            return;
+        }
+        const policy = this.ctx.policy;
+        if (kind === 'private') {
+            if (!dmAllowed(userId, policy)) {
+                this.ctx.log('debug', 'ignoring DM from non-allowed user ' + userId);
+                currentTrace()?.emit('whitelist', { ok: false, reason: TRACE_REASONS.inboundDmBlocked });
+                return;
+            }
+        }
+        else {
+            if (!groupAllowed(groupId, policy)) {
+                this.ctx.log('debug', 'ignoring group message from non-allowed group ' + groupId);
+                currentTrace()?.emit('whitelist', { ok: false, reason: TRACE_REASONS.inboundGroupBlocked });
+                return;
+            }
+        }
+        // T1 (PR port): 引用即叫/@全体即叫 开关与唤醒词门。mentionOpts 传给
+        // detectMention；skipQuoteVerify 打开时跳过下方 requireMention 的引用
+        // 作者复核（引用即叫的语义就是不再核实被引用那条的作者）。
+        const mentionOpts = {
+            reply: this.ctx.config.replyCountsAsMention === true,
+            atAll: this.ctx.config.atAllCountsAsMention === true,
+        };
+        const skipQuoteVerify = mentionOpts.reply;
+        // 群聊 @ 表情回执判定：与唤醒判定解耦——只认「显式 @ 机器人」的段
+        // （不含 @全体/reply 引用/唤醒词，与 detectExplicitMention 的
+        // atAll=false 语义一致）。私聊 kind!=='group' 天然不贴。
+        const atBotHit = kind === 'group'
+            && detectExplicitMention(inbound.segments, inbound.raw, this.ctx.selfId(), this.ctx.config.botQQ, false);
+        let mentioned = detectMention(inbound.segments, inbound.raw, this.ctx.selfId(), this.ctx.config.botQQ, mentionOpts);
+        let verifiedQuote;
+        let mentionDropReason = TRACE_REASONS.inboundUnmentioned;
+        // T1 (PR port): 唤醒词门——群聊里消息以唤醒词开头即视为 @机器人。
+        // wakeNameHit 标记防止下方 requireMention 的显式 @ 复核把 mentioned
+        // 置回 false。角色档取管理员/成员各自的唤醒词表。
+        let wakeNameHit = false;
+        if (kind === 'group' && !mentioned) {
+            const role = classifyUserRole(userId, policy.adminUsers);
+            const wakeNames = role === 'admin'
+                ? this.ctx.config.wakeNamesAdmin ?? []
+                : this.ctx.config.wakeNamesMember ?? [];
+            if (wakeNames.length > 0) {
+                const text = segmentText(inbound.segments, inbound.raw);
+                if (detectWakeName(text, wakeNames)) {
+                    mentioned = true;
+                    wakeNameHit = true;
+                    currentTrace()?.emit('mention', {
+                        ok: true,
+                        reason: TRACE_REASONS.inboundWakeName,
+                        data: { names: [...wakeNames], textLen: text.length, preview: text.slice(0, 40), role },
+                    });
+                }
+            }
+        }
+        if (kind === 'group' && this.ctx.config.requireMention
+            && !wakeNameHit && !skipQuoteVerify
+            && !detectExplicitMention(inbound.segments, inbound.raw, this.ctx.selfId(), this.ctx.config.botQQ, mentionOpts.atAll)) {
+            mentioned = false;
+            const bot = this.ctx.selfId() || this.ctx.config.botQQ;
+            if (bot !== '' && inbound.replyId !== undefined) {
+                const messageId = numericReplyId(inbound.replyId);
+                if (messageId === undefined) {
+                    mentionDropReason = TRACE_REASONS.quoteInvalidId;
+                }
+                else {
+                    try {
+                        // The reply segment's optional qq is not authoritative. Resolve the
+                        // original author before commands, media I/O or busy-turn dispatch.
+                        verifiedQuote = await this.ctx.call('get_msg', { message_id: messageId });
+                        const author = String(verifiedQuote?.sender?.user_id ?? '');
+                        mentioned = author === bot;
+                        // Stable reasons preserve trace same-cause dedup while distinguishing
+                        // an unavailable original from missing or non-bot author information.
+                        if (verifiedQuote == null) {
+                            mentionDropReason = TRACE_REASONS.inboundReplyLookupFailed;
+                        }
+                        else if (author === '') {
+                            mentionDropReason = TRACE_REASONS.inboundReplyAuthorUnknown;
+                        }
+                        else if (!mentioned) {
+                            mentionDropReason = TRACE_REASONS.inboundReplyOtherAuthor;
+                        }
+                    }
+                    catch (error) {
+                        // Deleted/unknown quotes and lookup failures must never wake the bot.
+                        mentionDropReason = TRACE_REASONS.inboundReplyLookupFailed;
+                        this.ctx.log('debug', '引用作者校验失败，未唤醒机器人: ' + describeError(error));
+                    }
+                }
+            }
+        }
+        if (kind === 'group' && this.ctx.config.requireMention && !mentioned) {
+            this.ctx.log('debug', mentionDropReason + ': ' + groupId);
+            currentTrace()?.emit('mention', { ok: false, reason: mentionDropReason });
+            // 群聊旁观 (#58)：被 @ 门挡下的消息不派发回合，改喂旁听缓冲（nickname
+            // 在此尚未消毒，桥侧渲染回顾文本时统一 sanitize）。seam 缺席 = 零行为。
+            if (this.ctx.feedBystander !== undefined) {
+                await this.ctx.feedBystander(chatId, {
+                    seq: inbound.messageId ?? '',
+                    time: inbound.time,
+                    userId,
+                    nickname: inbound.nickname,
+                    text: inbound.text,
+                });
+            }
+            return;
+        }
+        // M3-D5 identity whitelist: the sanitized nickname feeds the single-line
+        // prefix, the <user_message> attribute and lastNickname — one value,
+        // provably line-safe and markup-free for all three surfaces.
+        const nickname = sanitizeNickname(inbound.nickname);
+        // B8c: lazy idle eviction before processing each inbound message (flush →
+        // dispose → remove; the mapping is kept so the chat can resume).
+        await this.ctx.sweepIdleChats();
+        // A new user message starts a fresh reply cycle: drop any unmerged loop
+        // residue from the previous cycle so interims never merge across turns.
+        const priorChat = this.ctx.getChat(chatId);
+        if (priorChat !== undefined) {
+            priorChat.loopBuffer = [];
+            priorChat.loopPending = null;
+        }
+        // Fire-and-forget temp cleanup on each inbound.
+        void this.ctx.media.cleanupExpired();
+        // Route commands before media/quote expansion. A reply-only group trigger
+        // must already have passed author verification above; explicit @ commands
+        // and private commands still avoid quote I/O. Register images lazily for /ocr.
+        for (const ref of inbound.media) {
+            if (ref.kind === 'image')
+                this.ctx.getSettings(chatId).pendingImageRef = ref;
+        }
+        if (await this.ctx.tryHandleCommand(chatId, inbound.text, userId, nickname)) {
+            currentTrace()?.emit('command', { ok: true, reason: TRACE_REASONS.inboundCommand });
+            return;
+        }
+        // T3-board /silent: the silence window drops NORMAL messages only —
+        // reached here means command routing already declined (slash commands
+        // returned above), so /silent and friends are never muted by their own
+        // window. The message has already paid the dedup/mention gates; the
+        // lazy /ocr image registration above is harmless (the next image
+        // refreshes the ref once the window lifts).
+        if (this.ctx.isSilenced?.(chatId) === true) {
+            this.ctx.log('debug', '静音窗口内，普通消息已忽略: ' + chatId);
+            currentTrace()?.emit('dispatch', { ok: false, reason: TRACE_REASONS.inboundSilenced });
+            return;
+        }
+        const body = await this.ctx.buildBody(inbound.text, inbound.media, chatId);
+        let quote = '';
+        if (inbound.replyId !== undefined) {
+            // Keep the bridge's expansion seam while reusing this message's lookup.
+            quote = await this.ctx.expandQuote(inbound.replyId, verifiedQuote);
+        }
+        let forward = '';
+        if (inbound.forwardId !== undefined) {
+            const expansion = await this.expandForward(inbound.forwardId);
+            forward = expansion.text;
+            if (expansion.media.length > 0) {
+                // Forward-embedded images ride the same buildBody pipeline (their
+                // '[图片]' placeholders are inline in the expansion text). Preserve
+                // the pre-routing /ocr ref so a direct image in the same message
+                // stays the /ocr target.
+                const pending = this.ctx.getSettings(chatId).pendingImageRef;
+                forward = await this.ctx.buildBody(expansion.text, expansion.media, chatId);
+                this.ctx.getSettings(chatId).pendingImageRef = pending;
+            }
+        }
+        const isAdmin = classifyUserRole(userId, policy.adminUsers) === 'admin';
+        if (this.rateLimited(chatId))
+            return;
+        // M3-D5: the whole sender-controlled payload (body + quote/forward
+        // expansions) enters the prompt inside the <user_message> boundary, so
+        // forged prefix lines, restricted-member tags and system-prompt-like text
+        // stay pure data. The framework-generated group prefix and
+        // RESTRICTED_PREFIX remain outside — the only trusted metadata.
+        // promptStyle=plain keeps the same split: the unindented header line is
+        // the only trusted metadata, every payload line is indented below it.
+        const content = [forward, quote, body].filter(part => part !== '').join('\n');
+        if (content.trim() === '') {
+            // pipeline-hooks.md #17: this drop used to be fully silent.
+            this.ctx.log('debug', '消息展开后无有效文本内容，已丢弃: ' + chatId);
+            currentTrace()?.emit('dispatch', { ok: false, reason: TRACE_REASONS.inboundEmptyContent });
+            return;
+        }
+        const role = isAdmin ? 'admin' : 'member';
+        const restricted = kind === 'group' && !isAdmin && this.ctx.config.restrictedMemberPrefix;
+        const style = this.promptStyle();
+        let final;
+        if (style === 'plain') {
+            // promptStyle=plain：一行框架写的抬头（几点、谁、在哪儿说的、编号），
+            // 下面原话每一行缩进两个全角空格——只有顶格的那行是框架写的，原话里
+            // 伪造的抬头到了模型眼里也是缩进的。受限用户写进抬头括号（「，只回答
+            // 问题」），代替 RESTRICTED_PREFIX。
+            const header = kind === 'group'
+                ? buildPlainGroupHeader(nickname, userId, mentioned, role, restricted, inbound.time, inbound.messageId)
+                : buildPlainDirectHeader(nickname, userId, inbound.time, inbound.messageId);
+            final = wrapPlainMessage(header, content);
+        }
+        else {
+            // T2 (PR port): 带上本条消息的 message_id（<user_message mid="…">），
+            // 模型可用 [[reply:<mid>]] 精确引用（出站半边见 outbound.ts sendToChat）。
+            final = wrapUserMessage(content, userId, nickname, inbound.messageId);
+            if (kind === 'group') {
+                // 权限分档 A1: the group prefix carries the sender's tier so the model
+                // can see who it is talking to without trusting message-internal text.
+                final = buildGroupMessagePrefix(nickname, userId, mentioned, role, inbound.time) + final;
+                if (restricted) {
+                    final = RESTRICTED_PREFIX + final;
+                }
+            }
+            else {
+                // T1 (PR port): 私聊也带时间戳前缀（拉旧消息时反映真实消息时间）。
+                final = buildDirectMessagePrefix(inbound.time) + final;
+            }
+        }
+        // 结构化信息随派发钩子交出去（两种格式都带，不改文字输出）。
+        const message = {
+            kind,
+            senderId: userId,
+            nickname,
+            messageId: inbound.messageId ?? '',
+            mentioned: kind === 'group' && mentioned,
+            time: inbound.time > 0 ? inbound.time : Math.floor(Date.now() / 1000),
+            role,
+            restricted,
+            body: content,
+            promptStyle: style,
+        };
+        // T2 (P1): the busy-turn policy seam runs AFTER every gate above (dedup /
+        // self / policy / mention / command / rate-limit) and only around the
+        // final dispatch — a queued or steered message has already paid for its
+        // rate-limit slot and passed the whole pipeline. `plain` = no media, no
+        // quote, no forward: the only shape eligible for steer (media-bearing
+        // messages always queue so the full media pipeline runs for their own
+        // turn). Seam absent = pre-T2 behavior (straight dispatch).
+        const plain = inbound.media.length === 0 && inbound.replyId === undefined && inbound.forwardId === undefined;
+        // T2-B3: the ask_user_question answer seam runs BEFORE the busy-turn seam
+        // and only for plain text (media/quote/forward never parse as answers).
+        // A consumed answer ends here; any fall-through continues below unchanged.
+        // The @ segment stays in the text as @<qq> (cq.ts); drop the bot's own, or
+        // "@bot 1" never parses under requireMention. Only the parse sees this.
+        if (plain && this.ctx.interceptQuestionAnswer !== undefined
+            && await this.ctx.interceptQuestionAnswer(chatId, stripLeadingBotMention(inbound.text, inbound.segments, inbound.raw, this.ctx.selfId(), this.ctx.config.botQQ))) {
+            currentTrace()?.emit('dispatch', { ok: true, reason: TRACE_REASONS.questionAnswered });
+            return;
+        }
+        if (this.ctx.interceptBusyTurn !== undefined
+            && await this.ctx.interceptBusyTurn(chatId, final, role, nickname, plain, message)) {
+            return;
+        }
+        await this.ctx.dispatchFollowup(chatId, final, role, nickname, 
+        // 群聊 @ 表情回执：仅普通回合路径贴（命令/静音/限频/问答/忙回合/
+        // 旁观路径都已在上方 return，天然不贴）；消息缺 id 时不贴。
+        { reactionMessageId: atBotHit && inbound.messageId !== undefined && inbound.messageId !== '' ? inbound.messageId : undefined, message });
+    }
+    /** 当前的 promptStyle（缺省 'tag'；不认识的值也按 'tag'）。 */
+    promptStyle() {
+        return this.ctx.config.promptStyle === 'plain' ? 'plain' : 'tag';
+    }
+    /** W2-②: (chatId, message_id) sliding-window dedup against OneBot
+     * re-delivery (reconnect replay / ws retry). Runs before every other gate
+     * so a redelivered message can neither re-trigger a command nor reset the
+     * loop residue; only events that normalize to processable chat messages
+     * reach this — notice/meta/request events never enter the pipeline (see
+     * docs/m1-characterization/pipeline-hooks.md #1/#3). Events without a
+     * message_id are not deduped (nothing to key on). Window entries live in
+     * an LRU-capped map: hits refresh recency (keeping the first-seen time, so
+     * the window opens at first delivery), the oldest entry is evicted beyond
+     * the cap. Returns true when the delivery must be silently skipped. */
+    duplicated(inbound) {
+        const windowSeconds = this.ctx.config.dedupWindowSeconds ?? DEFAULT_DEDUP_WINDOW_SECONDS;
+        if (windowSeconds <= 0)
+            return false;
+        if (inbound.messageId === undefined || inbound.messageId === '')
+            return false;
+        const now = this.now();
+        const key = inbound.chatId + '#' + inbound.messageId;
+        const seenAt = this.seenMessages.get(key);
+        if (seenAt !== undefined && now - seenAt < windowSeconds * 1000) {
+            this.seenMessages.delete(key);
+            this.seenMessages.set(key, seenAt);
+            this.ctx.log('debug', 'dedup hit in ' + inbound.chatId + ': message_id ' + inbound.messageId
+                + ' redelivered within ' + windowSeconds + 's window, message skipped');
+            currentTrace()?.emit('dedup', { ok: false, reason: TRACE_REASONS.inboundDedup });
+            return true;
+        }
+        this.seenMessages.delete(key);
+        while (this.seenMessages.size >= this.dedupMaxEntries) {
+            const oldest = this.seenMessages.keys().next().value;
+            if (oldest === undefined)
+                break;
+            this.seenMessages.delete(oldest);
+        }
+        this.seenMessages.set(key, now);
+        return false;
+    }
+    /** B7: sliding-window inbound rate limit for normal (non-command) messages.
+     * Commands consumed by tryHandleCommand never reach this. Returns true when
+     * the message must be dropped; at most one notice is sent per window. */
+    rateLimited(chatId) {
+        const limit = this.ctx.config.rateLimitPerMinute ?? 30;
+        if (limit <= 0)
+            return false;
+        const chat = this.ctx.getChat(chatId);
+        if (chat === undefined)
+            return false;
+        const now = Date.now();
+        chat.dispatchTimes = chat.dispatchTimes.filter(t => now - t < 60_000);
+        if (chat.dispatchTimes.length < limit) {
+            chat.dispatchTimes.push(now);
+            return false;
+        }
+        // pipeline-hooks.md #16: the drop decision itself used to be silent (only
+        // the user-facing notice text existed).
+        currentTrace()?.emit('ratelimit', { ok: false, reason: TRACE_REASONS.inboundRateLimited });
+        if (chat.rateLimitNoticeAt === undefined || now - chat.rateLimitNoticeAt >= 60_000) {
+            chat.rateLimitNoticeAt = now;
+            // T1 (#27): notices.rateLimited — false/'' = 不发，非空 string =
+            // 自定义文案，true/缺省 = 默认文案；每窗口至多一条的语义不变。
+            const notice = resolveNoticeText(this.ctx.config.notices?.rateLimited, '⏳ 消息太频繁，请稍后再试。');
+            if (notice === null)
+                return true;
+            void this.ctx.sendToChat(chatId, notice).catch((error) => {
+                this.ctx.log('debug', '限流提示发送失败: ' + describeError(error));
+                currentTrace()?.emit('ratelimit', { ok: false, reason: TRACE_REASONS.inboundRateNoticeFailed });
+            });
+        }
+        return true;
+    }
+    /**
+     * Build the message body text: placeholders become annotated local paths
+     * (images/voices/videos) and voice files are transcribed when enabled.
+     */
+    async buildBody(text, media, chatId) {
+        if (media.length === 0)
+            return text;
+        let out = text;
+        for (const ref of media) {
+            const placeholder = placeholderFor(ref);
+            const idx = out.indexOf(placeholder);
+            // idx<0：占位符在文本里找不到（如手打的相同标签已先行被消费），跳过失败回退，原文保持不动。
+            const annotation = await this.resolveMediaRef(ref, chatId);
+            if (idx >= 0 && annotation !== '') {
+                out = out.slice(0, idx) + annotation + out.slice(idx + placeholder.length);
+            }
+            else if (idx >= 0) {
+                // pipeline-hooks.md #10: a failed resolution used to leave the
+                // placeholder silently unresolved.
+                this.ctx.log('debug', '媒体解析失败，占位符保留原文: ' + placeholder);
+                currentTrace()?.emit('media', { ok: false, reason: TRACE_REASONS.mediaResolveFailed });
+                // A sticker's label names a remote file nothing here can open: keep the bare tag.
+                if (ref.stickerLabel !== undefined) {
+                    out = out.slice(0, idx) + '[表情包]' + out.slice(idx + placeholder.length);
+                }
+            }
+        }
+        return out;
+    }
+    /** Resolve one media ref to a text annotation with a local path. */
+    async resolveMediaRef(ref, chatId) {
+        if (ref.kind === 'file') {
+            return await this.resolveNasFile(ref, chatId);
+        }
+        const resolved = await this.ctx.media.resolve(ref, async (kind, file) => {
+            if (kind === 'image') {
+                const data = await this.ctx.call('get_image', { file });
+                return { url: data.url, file: data.file };
+            }
+            if (kind === 'voice') {
+                const data = await this.ctx.call('get_record', { file, out_format: 'mp3' });
+                // SnowLuma: with out_format the server transcodes and returns `base64`
+                // directly — prefer it and skip the url/file round-trip. NapCat keeps
+                // returning only `file`, which falls through to the usual path.
+                if (data.base64 !== undefined && data.base64 !== '') {
+                    return { file: 'base64://' + data.base64 };
+                }
+                return { file: data.file };
+            }
+            return undefined;
+        });
+        if (resolved === undefined)
+            return '';
+        switch (resolved.kind) {
+            case 'image':
+                // Remember the most recent inbound image for /ocr (survives /new);
+                // consume the pre-routing pending ref so /ocr never re-resolves it.
+                const settings = this.ctx.getSettings(chatId);
+                settings.lastImagePath = resolved.path;
+                settings.pendingImageRef = undefined;
+                // T6 (PR port GIF 分帧)：开关开启且确为 gif 时，旁边拼一张四格分帧长图
+                // 附在消息里；关闭/失败一律静默为空串（不装依赖也不开开关时行为与上游
+                // 逐字节等价）。
+                return (ref.stickerLabel !== undefined ? '[表情包:' : '[图片:') + resolved.path + ']'
+                    + await gifFramesNote(resolved.path, this.ctx.config.gifFramesEnabled === true);
+            case 'voice': {
+                // #68: with STT enabled dispatch waits for the transcription — the
+                // labeled transcript replaces the [语音] placeholder in the same
+                // message body, so the model sees the voice once and replies once.
+                // Failure/timeout/empty degrades back to the [语音] placeholder.
+                if (this.ctx.transcriber.enabled) {
+                    try {
+                        const label = transcriptLabel(await this.ctx.transcriber.transcribe(resolved.path));
+                        if (label !== '')
+                            return label;
+                        this.ctx.log('debug', '语音转写结果为空: ' + resolved.path);
+                        currentTrace()?.emit('transcribe', { ok: false, reason: TRACE_REASONS.sttEmpty });
+                    }
+                    catch (error) {
+                        this.ctx.log('warn', 'STT failed: ' + describeError(error));
+                        currentTrace()?.emit('transcribe', { ok: false, reason: '语音转写失败: ' + describeError(error) });
+                    }
+                }
+                return '[语音]';
+            }
+            case 'video':
+                return '[视频:' + resolved.path + ']';
+            default:
+                return '[文件:' + resolved.path + ']';
+        }
+    }
+    /**
+     * Expand a quote through get_msg, or reuse its already verified response.
+     * @param messageId - quoted OneBot message id.
+     * @param verifiedData - optional response fetched by this inbound message's gate.
+     * @returns the existing [引用] text, or an empty string when expansion fails.
+     */
+    async expandQuote(messageId, verifiedData) {
+        const numericId = numericReplyId(messageId);
+        if (numericId === undefined) {
+            // An invalid quote must not block explicit @ / private entry points;
+            // omit only its expansion and avoid an unusable get_msg request.
+            this.ctx.log('debug', TRACE_REASONS.quoteInvalidId);
+            currentTrace()?.emit('quote', { ok: false, reason: TRACE_REASONS.quoteInvalidId });
+            return '';
+        }
+        try {
+            // Local to one message: no cross-chat cache or shared mutable quote state.
+            const data = verifiedData ?? await this.ctx.call('get_msg', { message_id: numericId });
+            const segments = Array.isArray(data.message) ? data.message : undefined;
+            const raw = typeof data.raw_message === 'string' ? data.raw_message : '';
+            // Issue #75 批次 A: 引用合并转发要拿到被引用消息的 forwardId ——
+            // segmentText 只回纯文本（forwardId 被丢掉），改用 parseMessage 全量结果。
+            const parsed = parseMessage(segments, raw);
+            let text = cqUnescape(parsed.text);
+            // T1 (PR port): 引用里带图片时把图落成本地文件喂给模型（上游只留
+            // 文字）。单图落地失败只降级为纯文字引用，不影响其余内容。
+            const imageNotes = [];
+            for (const segment of segments ?? []) {
+                if (segment?.type !== 'image')
+                    continue;
+                const url = typeof segment.data?.url === 'string' ? segment.data.url : undefined;
+                const file = typeof segment.data?.file === 'string' ? segment.data.file : undefined;
+                const note = await this.quoteImageNote(typeof segment.data?.url === 'string' ? segment.data.url : undefined, typeof segment.data?.file === 'string' ? segment.data.file : undefined);
+                if (note !== '')
+                    imageNotes.push(note);
+            }
+            // Issue #75 批次 A: 被引用消息是合并转发时展开实际内容（复用正文路径
+            // 的 expandForward）。接口失败/空响应/无文本节点由其内部降级为带原因码
+            // 的占位，绝不阻塞引用主路径、绝不抛出到消息层（外层 catch 再兜一层）；
+            // 不追加延迟重试——正文路径同样没有，保持行为一致（嵌套展开归批次 B）。
+            let forwardSection = '';
+            if (parsed.forwardId !== undefined) {
+                const expansion = await this.expandForward(parsed.forwardId);
+                // 引用的合并转发里嵌的图片走与引用图片相同的落地管线，注记与展开
+                // 文本并列拼进引用段。
+                for (const ref of expansion.media) {
+                    if (ref.kind !== 'image')
+                        continue;
+                    const note = await this.quoteImageNote(ref.url, ref.file);
+                    if (note !== '')
+                        imageNotes.push(note);
+                }
+                // expandForward 的产出自带 [合并转发 id=…] 头（plain 是同义句），换掉
+                // parseMessage 留下的裸占位，避免同一段里出现两个转发标记。
+                text = text.replace('[合并转发]', '').trim();
+                forwardSection = expansion.text;
+            }
+            const base = forwardSection === ''
+                ? text
+                : [text, forwardSection].filter(part => part !== '').join('\n');
+            const withImages = imageNotes.length > 0 ? base + '\n' + imageNotes.join('\n') : base;
+            if (withImages.trim() === '')
+                return '';
+            const name = data.sender?.nickname ?? '';
+            if (this.promptStyle() === 'plain') {
+                // plain：「引用了 名字 的话：…」，没名字「引用了一句：…」。
+                return (name !== '' ? '引用了 ' + name + ' 的话：' : '引用了一句：') + withImages;
+            }
+            return '[引用]' + (name !== '' ? name + ': ' : '') + withImages;
+        }
+        catch (error) {
+            this.ctx.log('debug', 'quote expansion failed: ' + describeError(error));
+            currentTrace()?.emit('quote', { ok: false, reason: '引用消息展开失败，已降级为空引用: ' + describeError(error) });
+            return '';
+        }
+    }
+    /**
+     * 引用里的一张图：落成本地文件并产出 `[引用里的图片:path]` 注记（含 GIF
+     * 分帧，跟随主开关）。url/file 都缺、解析失败或拿不到路径时返回空串，
+     * 单图失败静默跳过，不影响引用展开的主路径。
+     */
+    async quoteImageNote(url, file) {
+        if (url === undefined && file === undefined)
+            return '';
+        try {
+            const resolved = await this.ctx.media.resolve({ kind: 'image', url, file }, async (_kind, refFile) => {
+                const got = await this.ctx.call('get_image', { file: refFile });
+                return { url: got.url, file: got.file };
+            });
+            if (resolved !== undefined && typeof resolved.path === 'string' && resolved.path !== '') {
+                // T6 (PR port GIF 分帧)：同正文图片——开启才附分帧，失败静默。
+                return '[引用里的图片:' + resolved.path + ']'
+                    + await gifFramesNote(resolved.path, this.ctx.config.gifFramesEnabled === true);
+            }
+        }
+        catch {
+            // 单图失败静默跳过：引用展开的主路径（文字）不受影响。
+        }
+        return '';
+    }
+    /**
+     * Fetch an inbound QQ file to a local path. NapCat's get_file may return
+     * container-internal paths unreachable from this host, so:
+     *   0. group chats prefer the group direct link (get_group_file_url —
+     *      SnowLuma's get_file covers only image/voice caches, so group files
+     *      must go through the standard group-file action);
+     *   1. then the private-file direct link (get_private_file_url → HTTP
+     *      CDN download, works for private chats);
+     *   2. fall back to get_file base64 / http-url payloads.
+     * Returns the [文件:path] annotation, or '' when disabled/failed.
+     */
+    async resolveNasFile(ref, chatId) {
+        const name = ref.name !== undefined && ref.name !== '' ? ref.name : 'file';
+        // The sender-controlled name never becomes the on-disk path (it could
+        // otherwise overwrite chat-sessions.json etc.); only a whitelisted
+        // extension survives into the fresh media_* name.
+        const ext = extForInboundName(name);
+        // Streaming size cap for both URL branches below (0 = uncapped).
+        const maxBytes = this.ctx.config.maxInboundFileBytes > 0 ? this.ctx.config.maxInboundFileBytes : undefined;
+        const fid = ref.fileId ?? ref.file ?? '';
+        if (fid === '')
+            return '';
+        // 0. Group-chat direct link: SnowLuma's get_file covers only image/voice
+        //    caches, so group files must go through the standard group-file
+        //    action. Failure (NapCat without it / no url) falls through below.
+        const chatRef = splitChatId(chatId);
+        if (chatRef.kind === 'group') {
+            try {
+                const group = await this.ctx.call('get_group_file_url', {
+                    group_id: Number(chatRef.target),
+                    file_id: fid,
+                });
+                if (group.url !== undefined && group.url !== '') {
+                    try {
+                        const localPath = await this.ctx.media.downloadUrl(group.url, ext, maxBytes);
+                        this.ctx.log('info', 'qq group file fetched via direct link: ' + localPath);
+                        return '[文件:' + localPath + ']';
+                    }
+                    catch (error) {
+                        this.ctx.log('warn', 'qq group file direct download failed: ' + describeError(error));
+                    }
+                }
+            }
+            catch (error) {
+                this.ctx.log('debug', 'get_group_file_url failed (falling back): ' + describeError(error));
+            }
+        }
+        try {
+            // 1. Private-chat direct link (works without any container access).
+            const direct = await this.ctx.call('get_private_file_url', { file_id: fid });
+            if (direct.url !== undefined && direct.url !== '') {
+                try {
+                    const localPath = await this.ctx.media.downloadUrl(direct.url, ext, maxBytes);
+                    this.ctx.log('info', 'qq file fetched via direct link: ' + localPath);
+                    return '[文件:' + localPath + ']';
+                }
+                catch (error) {
+                    this.ctx.log('warn', 'qq file direct download failed: ' + describeError(error));
+                }
+            }
+        }
+        catch (error) {
+            this.ctx.log('debug', 'get_private_file_url failed (falling back to get_file): ' + describeError(error));
+        }
+        // 2. get_file: with NapCat's file server enabled it returns a `base64`
+        //    payload or an http(s) `url`; otherwise a container path we cannot reach.
+        try {
+            const data = await this.ctx.call('get_file', { file: fid });
+            const size = Number(data.file_size ?? 0);
+            if (this.ctx.config.maxInboundFileBytes > 0 && size > this.ctx.config.maxInboundFileBytes) {
+                this.ctx.log('warn', 'qq file too large (' + size + 'B), skipping fetch');
+                currentTrace()?.emit('media', { ok: false, reason: TRACE_REASONS.nasFileTooLarge });
+                return '';
+            }
+            if (data.base64 !== undefined && data.base64 !== '') {
+                const localPath = await this.writeMediaFile(Buffer.from(data.base64, 'base64'), ext);
+                if (localPath !== '') {
+                    this.ctx.log('info', 'qq file fetched via get_file base64: ' + localPath);
+                    return '[文件:' + localPath + ']';
+                }
+            }
+            if (data.url !== undefined && /^https?:\/\//.test(data.url)) {
+                try {
+                    const localPath = await this.ctx.media.downloadUrl(data.url, ext, maxBytes);
+                    this.ctx.log('info', 'qq file fetched via get_file url: ' + localPath);
+                    return '[文件:' + localPath + ']';
+                }
+                catch (error) {
+                    this.ctx.log('warn', 'qq file direct download failed: ' + describeError(error));
+                }
+            }
+        }
+        catch (error) {
+            this.ctx.log('debug', 'get_file base64/url path failed: ' + describeError(error));
+        }
+        this.ctx.log('warn', 'qq file fetch failed: no direct link / base64 / http url available for ' + fid);
+        currentTrace()?.emit('media', { ok: false, reason: TRACE_REASONS.nasFileFailed });
+        return '';
+    }
+    /** Write bytes into the media dir under a fresh unpredictable name; returns the path or ''. */
+    async writeMediaFile(buffer, ext) {
+        try {
+            // freshPath mints media_<ts>_<uuid><ext>: inbound data can never land
+            // on a known name (chat-sessions.json etc.) no matter what the sender
+            // chose as the file name.
+            await this.ctx.media.ensure();
+            const localPath = this.ctx.media.freshPath(ext);
+            await writeFile(localPath, buffer);
+            return localPath;
+        }
+        catch (error) {
+            this.ctx.log('warn', 'media write failed: ' + describeError(error));
+            return '';
+        }
+    }
+    /**
+     * Expand a combined-forward id into "name: content" lines, collecting
+     * embedded image segments into the media list (they flow through the same
+     * buildBody pipeline as inbound media). Failure or an empty expansion no
+     * longer returns a silent placeholder: the resId plus a short reason
+     * (api-error / empty-response / no-text-nodes) stays in the model context
+     * so it can self-serve via the whitelisted get_forward_msg tool.
+     *
+     * Real nested forwards inside a node (type:'forward' segments) recurse one
+     * level at a time up to FORWARD_MAX_DEPTH layers in total; `visited` keeps
+     * every resId already expanded on this chain so a self-referencing forward
+     * cannot loop. Inbound/quote callers use the defaults (top-level call).
+     */
+    async expandForward(forwardId, depth = 1, visited = new Set([forwardId])) {
+        try {
+            // NapCat's get_forward_msg accepts `message_id` or `id`; sending both
+            // also covers go-cqhttp-style implementations. Its response nodes are
+            // OneBot node segments: { type: 'node', data: { nickname, user_id,
+            // message: [...] } } — the flat `sender`/`content` shape is kept as a
+            // fallback for other implementations.
+            const data = await this.ctx.call('get_forward_msg', { id: forwardId, message_id: forwardId });
+            const nodes = data.messages ?? [];
+            const lines = [];
+            const media = [];
+            for (const node of nodes) {
+                const nodeData = node.data;
+                const name = nodeData?.nickname ?? node.sender?.nickname
+                    ?? String(nodeData?.user_id ?? node.sender?.user_id ?? '未知');
+                // NapCat v4 puts the message at the TOP level of the node (no data
+                // wrapper); OneBot node segments keep data.message/data.content, and
+                // go-cqhttp-style implementations use the flat sender/content shape.
+                const text = await nodeContentText(nodeData?.message ?? nodeData?.content ?? node.message ?? node.content, name, media, lines, depth, visited, resId => this.expandForward(resId, depth + 1, visited));
+                if (text !== '')
+                    lines.push(name + ': ' + text);
+            }
+            if (lines.length === 0) {
+                const reason = nodes.length === 0 ? 'empty-response' : 'no-text-nodes';
+                currentTrace()?.emit('forward', { ok: false, reason: '合并转发未展开: ' + reason });
+                return { text: this.forwardFailedText(forwardId, reason), media };
+            }
+            // T2 (PR port): 成功展开也带上 id——模型看到 [合并转发 id=…] 后可以用
+            // [[reply:<mid>]] 引用原消息，或经 get_forward_msg 自助复查。
+            const head = this.promptStyle() === 'plain' ? '一段合并转发（编号 ' + forwardId + '）：' : '[合并转发 id=' + forwardId + ']';
+            return { text: head + '\n' + truncateForwardLines(lines).join('\n'), media };
+        }
+        catch (error) {
+            this.ctx.log('info', 'forward expansion failed: resId=' + forwardId + ': ' + describeError(error));
+            currentTrace()?.emit('forward', { ok: false, reason: '合并转发展开失败: ' + describeError(error) });
+            return { text: this.forwardFailedText(forwardId, 'api-error'), media: [] };
+        }
+    }
+    /** 合并转发没展开时给模型看的那一句。tag：`[合并转发 id=… 未展开: 原因码]`
+     * （原样）；plain：`一段合并转发（编号 …，没展开：原因）`。 */
+    forwardFailedText(forwardId, reason) {
+        if (this.promptStyle() !== 'plain')
+            return '[合并转发 id=' + forwardId + ' 未展开: ' + reason + ']';
+        const why = reason === 'api-error' ? '接口调用失败' : reason === 'empty-response' ? '接口返回是空的' : '里面没有文字';
+        return '一段合并转发（编号 ' + forwardId + '，没展开：' + why + '）';
+    }
+}
+/**
+ * Parse a decimal reply id without producing NaN or rounding an integer.
+ * Also the validation rule for qq_send_forward's `{ id }` nodes (tools.ts).
+ * @param messageId - raw OneBot reply id (signed ids remain supported).
+ * @returns the exact numeric id, or undefined when no safe request can be made.
+ */
+export function numericReplyId(messageId) {
+    // Keep negative int32 ids and safe larger adapter ids; reject coercions such
+    // as empty strings, whitespace, hexadecimal, fractions and exponent notation.
+    // Some adapters send numeric segment fields despite the string-valued type.
+    const raw = String(messageId);
+    if (raw.trim() !== raw || !/^-?\d+$/.test(raw))
+        return undefined;
+    const value = Number(raw);
+    return Number.isSafeInteger(value) ? value : undefined;
+}
+/** The placeholder a media ref contributes to the parsed text. */
+function placeholderFor(ref) {
+    switch (ref.kind) {
+        case 'image': return ref.stickerLabel ?? '[图片]';
+        case 'voice': return '[语音]';
+        case 'video': return '[视频]';
+        default: return ref.name !== undefined ? '[文件:' + ref.name + ']' : '[文件]';
+    }
+}
+/** Combined-forward expansion caps: at most 50 node lines / 8000 characters. */
+const FORWARD_MAX_LINES = 50;
+const FORWARD_MAX_CHARS = 8000;
+/** 总展开层数上限：顶层合并转发是第 1 层，节点内嵌套转发最多再展开到第 2 层。 */
+const FORWARD_MAX_DEPTH = 2;
+/**
+ * Cap expanded forward lines at 50 nodes / 8000 characters so a huge merged
+ * forward cannot flood the model context. The dropped tail is announced with
+ * a marker pointing at the whitelisted get_forward_msg self-serve tool.
+ */
+function truncateForwardLines(lines) {
+    const kept = [];
+    let used = 0;
+    for (const line of lines) {
+        if (kept.length >= FORWARD_MAX_LINES || used + line.length + 1 > FORWARD_MAX_CHARS) {
+            const remaining = lines.length - kept.length;
+            kept.push('(已截断，剩余 ' + remaining + ' 节点，可用 get_forward_msg 自查)');
+            return kept;
+        }
+        kept.push(line);
+        used += line.length + 1;
+    }
+    return kept;
+}
+/**
+ * Extract text from a forward-node content (segment array or CQ string).
+ * Image segments are collected into `media` and contribute a '[图片]'
+ * placeholder (annotated by buildBody like inbound media, `name` carries the
+ * owning node's nickname). Nested node segments recurse: their text joins
+ * `lines` as their own "name: text" entry instead of being swallowed as
+ * '[非文本]'.
+ *
+ * Real nested forwards (type:'forward' with an id/resId) expand recursively
+ * through `expandNested` while the total depth stays within FORWARD_MAX_DEPTH;
+ * each expansion's lines join `lines` so the FORWARD_MAX_LINES/FORWARD_MAX_CHARS
+ * caps and the get_forward_msg self-serve marker keep applying. A resId already
+ * seen on this chain (`visited`) or past the depth cap degrades to a one-line
+ * placeholder instead of looping or flooding.
+ */
+async function nodeContentText(content, ownerName, media, lines, depth, visited, expandNested) {
+    if (Array.isArray(content)) {
+        const parts = [];
+        for (const seg of content) {
+            const s = seg;
+            if (s?.type === 'text') {
+                parts.push(String(s.data?.text ?? ''));
+                continue;
+            }
+            if (s?.type === 'face') {
+                parts.push('😀');
+                continue;
+            }
+            if (s?.type === 'image') {
+                media.push({
+                    kind: 'image',
+                    url: typeof s.data?.url === 'string' && s.data.url !== '' ? s.data.url : undefined,
+                    file: typeof s.data?.file === 'string' && s.data.file !== '' ? s.data.file : undefined,
+                    name: ownerName,
+                });
+                parts.push('[图片]');
+                continue;
+            }
+            if (s?.type === 'node' && typeof s.data === 'object' && s.data !== null) {
+                const nested = s.data;
+                const nestedName = nested.nickname ?? String(nested.user_id ?? ownerName);
+                const nestedText = await nodeContentText(nested.message ?? nested.content, nestedName, media, lines, depth, visited, expandNested);
+                if (nestedText !== '')
+                    lines.push(nestedName + ': ' + nestedText);
+                continue;
+            }
+            if (s?.type === 'forward') {
+                // Real nested forward: NapCat puts the id at data.id, go-cqhttp-style
+                // implementations use data.resId (same fallback as parseMessage).
+                const raw = s.data?.id ?? s.data?.resId;
+                const resId = typeof raw === 'string' && raw !== '' ? raw
+                    : typeof raw === 'number' && Number.isFinite(raw) ? String(raw) : undefined;
+                if (resId === undefined) {
+                    parts.push('[非文本]');
+                    continue;
+                }
+                if (visited.has(resId)) {
+                    parts.push('[嵌套合并转发 id=' + resId + ' 已展开过，跳过以防循环]');
+                    continue;
+                }
+                if (depth + 1 > FORWARD_MAX_DEPTH) {
+                    parts.push('[嵌套合并转发 id=' + resId + ' 已达展开深度上限，可用 get_forward_msg 自查]');
+                    continue;
+                }
+                visited.add(resId);
+                // expandForward never throws: failures degrade to the reason-code
+                // placeholder inside the returned text, so the nested forward stays
+                // visible in the expansion without blocking the outer one.
+                const expansion = await expandNested(resId);
+                for (const line of expansion.text.split('\n'))
+                    lines.push(line);
+                media.push(...expansion.media);
+                continue;
+            }
+            parts.push('[非文本]');
+        }
+        return parts.join('').trim();
+    }
+    if (typeof content === 'string')
+        return content.trim();
+    return '';
+}

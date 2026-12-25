@@ -1,0 +1,21 @@
+{
+  "python": "",
+  "ffmpeg": "ffmpeg",
+  "fetch_python": "",
+  "browser_profile": "",
+  "fetch_headless": true,
+  "vlm_model": "<本机路径>/models/MiniCPM-V-4-int4",
+  "asr_model": "<本机路径>/models/faster-whisper-large-v3-turbo",
+  "work_dir": "",
+  "busy_mib": 2300,
+  "asr_device": "cpu",
+  "asr_compute": "int8",
+  "asr_language": "zh",
+  "asr_beam": 5,
+  "vlm_chunk": 12,
+  "vlm_slice": 1,
+  "vlm_max_new_tokens": 700,
+  "vlm_device": "cuda:0",
+  "vlm_dtype": "bfloat16",
+  "vlm_attn_implementation": "sdpa"
+}

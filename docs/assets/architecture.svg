@@ -1,0 +1,183 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 940" width="1280" height="940" role="img" aria-label="DSH Companion Kit 运转示意图">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#07182b"/>
+      <stop offset="1" stop-color="#0b2b43"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#38bdf8" stop-opacity="0.14"/>
+      <stop offset="1" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#38bdf8"/>
+    </marker>
+    <marker id="arrowAmber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#f59e0b"/>
+    </marker>
+    <marker id="arrowPurple" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#a78bfa"/>
+    </marker>
+    <style>
+      text { font-family: 'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', 'Segoe UI', sans-serif; }
+      .mono { font-family: 'Cascadia Mono', 'Consolas', 'SFMono-Regular', 'Microsoft YaHei', monospace; }
+    </style>
+  </defs>
+
+  <rect width="1280" height="940" fill="url(#bg)"/>
+  <circle cx="640" cy="360" r="520" fill="url(#glow)"/>
+
+  <!-- 标题 -->
+  <text x="48" y="58" font-size="30" font-weight="800" fill="#f2fbff">DSH Companion Kit · 运转示意图</text>
+  <text x="48" y="86" font-size="14" fill="#8fb3cc">一层长在 QQ 通道上的陪伴；模型、账号和数据都是你自己的</text>
+  <text x="1232" y="58" text-anchor="end" font-size="13" fill="#7dd3fc">v0.1.0 预览 · 2026-12-25</text>
+
+  <!-- ============ 左列：聊天渠道 ============ -->
+  <rect x="48" y="130" width="236" height="64" rx="16" fill="#123a5c" stroke="#2f7fa8" stroke-width="1.5"/>
+  <text x="166" y="169" text-anchor="middle" font-size="20" font-weight="700" fill="#f2fbff">QQ（你）</text>
+
+  <line x1="166" y1="194" x2="166" y2="232" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="180" y="220" font-size="11.5" fill="#8fb3cc">消息 / 图片 / 语音 / 文件</text>
+
+  <rect x="48" y="240" width="236" height="72" rx="16" fill="#123a5c" stroke="#2f7fa8" stroke-width="1.5"/>
+  <text x="166" y="270" text-anchor="middle" font-size="17" font-weight="700" fill="#f2fbff">OneBot 11 实现</text>
+  <text x="166" y="292" text-anchor="middle" font-size="11.5" fill="#9fc6dd">WebSocket 接入 · 如 NapCat 等实现</text>
+
+  <line x1="284" y1="276" x2="314" y2="276" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <!-- 图例 -->
+  <text x="48" y="356" font-size="13.5" font-weight="700" fill="#cfe6f5">图例</text>
+  <rect x="48" y="370" width="24" height="16" rx="4" fill="#123a5c" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="82" y="383" font-size="12.5" fill="#b9d9ec">本仓库包含</text>
+  <rect x="48" y="398" width="24" height="16" rx="4" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4 3"/>
+  <text x="82" y="411" font-size="12.5" fill="#d6c08a">你自备 / 不在包内</text>
+  <text x="48" y="460" font-size="12" fill="#7f9bb3">包里没有真实数据、密钥或账号，</text>
+  <text x="48" y="479" font-size="12" fill="#7f9bb3">只有代码、空白模板与说明。</text>
+
+  <!-- ============ 中列：DSH 宿主里的插件 ============ -->
+  <rect x="320" y="118" width="560" height="512" rx="20" fill="#0b2138" stroke="#38bdf8" stroke-width="2"/>
+  <text x="344" y="150" font-size="13" fill="#7dd3fc">本仓库的核心 · plugin/</text>
+  <text x="344" y="180" font-size="21" font-weight="700" fill="#f2fbff">dsh-onebot-qq 修改版（装在 DSH profile 里）</text>
+
+  <!-- 通道层 -->
+  <rect x="344" y="196" width="508" height="52" rx="12" fill="#123a5c" stroke="#2f7fa8" stroke-width="1.5"/>
+  <text x="598" y="229" text-anchor="middle" font-size="15.5" fill="#eaf6ff">QQ 通道层 · 收消息 · 分段回复 · 图片语音 · 斜杠命令</text>
+
+  <!-- 陪伴层模块 -->
+  <text x="344" y="274" font-size="13" fill="#7dd3fc">陪伴层（每个模块都有开关）</text>
+
+  <!-- 第一行 -->
+  <rect x="344" y="286" width="115" height="38" rx="10" fill="#3a2f10" stroke="#fbbf24" stroke-width="1.3"/>
+  <text x="401.5" y="310" text-anchor="middle" font-size="14" font-weight="700" fill="#ffe9a8">经历账·底稿</text>
+  <rect x="475" y="286" width="115" height="38" rx="10" fill="#11324a" stroke="#1f6f8b" stroke-width="1.3"/>
+  <text x="532.5" y="310" text-anchor="middle" font-size="14" fill="#d6f1ff">情绪</text>
+  <rect x="606" y="286" width="115" height="38" rx="10" fill="#11324a" stroke="#1f6f8b" stroke-width="1.3"/>
+  <text x="663.5" y="310" text-anchor="middle" font-size="14" fill="#d6f1ff">状态节律</text>
+  <rect x="737" y="286" width="115" height="38" rx="10" fill="#11324a" stroke="#1f6f8b" stroke-width="1.3"/>
+  <text x="794.5" y="310" text-anchor="middle" font-size="14" fill="#d6f1ff">表达关</text>
+  <!-- 第二行 -->
+  <rect x="344" y="334" width="115" height="38" rx="10" fill="#11324a" stroke="#1f6f8b" stroke-width="1.3"/>
+  <text x="401.5" y="358" text-anchor="middle" font-size="14" fill="#d6f1ff">用语本</text>
+  <rect x="475" y="334" width="115" height="38" rx="10" fill="#11324a" stroke="#1f6f8b" stroke-width="1.3"/>
+  <text x="532.5" y="358" text-anchor="middle" font-size="14" fill="#d6f1ff">记忆箱</text>
+  <rect x="606" y="334" width="115" height="38" rx="10" fill="#11324a" stroke="#1f6f8b" stroke-width="1.3"/>
+  <text x="663.5" y="358" text-anchor="middle" font-size="14" fill="#d6f1ff">念头本</text>
+  <rect x="737" y="334" width="115" height="38" rx="10" fill="#11324a" stroke="#1f6f8b" stroke-width="1.3"/>
+  <text x="794.5" y="358" text-anchor="middle" font-size="14" fill="#d6f1ff">预判</text>
+  <!-- 第三行 -->
+  <rect x="344" y="382" width="115" height="38" rx="10" fill="#11324a" stroke="#1f6f8b" stroke-width="1.3"/>
+  <text x="401.5" y="406" text-anchor="middle" font-size="14" fill="#d6f1ff">情绪条</text>
+  <rect x="475" y="382" width="115" height="38" rx="10" fill="#11324a" stroke="#1f6f8b" stroke-width="1.3"/>
+  <text x="532.5" y="406" text-anchor="middle" font-size="14" fill="#d6f1ff">心跳账本</text>
+  <rect x="606" y="382" width="115" height="38" rx="10" fill="#11324a" stroke="#1f6f8b" stroke-width="1.3"/>
+  <text x="663.5" y="406" text-anchor="middle" font-size="14" fill="#d6f1ff">上下文预算</text>
+  <rect x="737" y="382" width="115" height="38" rx="10" fill="#11324a" stroke="#1f6f8b" stroke-width="1.3"/>
+  <text x="794.5" y="406" text-anchor="middle" font-size="14" fill="#d6f1ff">急停</text>
+
+  <!-- 提示词 → 模型 -->
+  <rect x="344" y="446" width="212" height="56" rx="12" fill="#11324a" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="450" y="473" text-anchor="middle" font-size="15" font-weight="700" fill="#eaf6ff">每回合提示词注入</text>
+  <text x="450" y="491" text-anchor="middle" font-size="11" fill="#8fb3cc">此刻底色 · 分寸 · 被想起的旧事…</text>
+
+  <line x1="560" y1="474" x2="594" y2="474" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+
+  <rect x="600" y="446" width="252" height="56" rx="12" fill="#1b2f5e" stroke="#818cf8" stroke-width="1.5"/>
+  <text x="726" y="473" text-anchor="middle" font-size="14.5" font-weight="700" fill="#eef0ff">大模型 · 你自己的 DSH 配置</text>
+  <text x="726" y="491" text-anchor="middle" font-size="11" fill="#a5b4fc">本包不提供模型，也不代管账号</text>
+
+  <!-- 回复与换会话 -->
+  <rect x="344" y="520" width="508" height="50" rx="12" fill="#0e2c40" stroke="#1f4f6b" stroke-width="1.3"/>
+  <text x="598" y="541" text-anchor="middle" font-size="12.5" fill="#b9d9ec">回复经 QQ 通道分段发出</text>
+  <text x="598" y="559" text-anchor="middle" font-size="12.5" fill="#b9d9ec">会话到线：先给一个整理回合，再静默开新会话（上下文预算）</text>
+
+  <text x="344" y="600" font-size="11.5" fill="#7f9bb3">可选外接（默认关）：跨端摘要、外部显示端；用环境变量显式开启，不配置就完全跳过。</text>
+
+  <!-- ============ 右列：外部调度 / 陪看 / 隐私 ============ -->
+  <!-- 调度壳 -->
+  <rect x="904" y="118" width="332" height="190" rx="16" fill="#0b2138" stroke="#f59e0b" stroke-width="1.6" stroke-dasharray="8 6"/>
+  <text x="926" y="150" font-size="16" font-weight="700" fill="#fcd34d">外部调度壳（不在本包）</text>
+  <text x="926" y="177" font-size="12.5" fill="#fde7b0">DSH 定时任务或你的脚本，到点唤醒一个回合</text>
+  <rect x="926" y="192" width="86" height="28" rx="14" fill="#f59e0b" fill-opacity="0.12" stroke="#b9811f" stroke-width="1.1"/>
+  <text x="969" y="211" text-anchor="middle" font-size="12.5" fill="#fde68a">自由心跳</text>
+  <rect x="1020" y="192" width="86" height="28" rx="14" fill="#f59e0b" fill-opacity="0.12" stroke="#b9811f" stroke-width="1.1"/>
+  <text x="1063" y="211" text-anchor="middle" font-size="12.5" fill="#fde68a">每日日记</text>
+  <rect x="1114" y="192" width="86" height="28" rx="14" fill="#f59e0b" fill-opacity="0.12" stroke="#b9811f" stroke-width="1.1"/>
+  <text x="1157" y="211" text-anchor="middle" font-size="12.5" fill="#fde68a">每日自检</text>
+  <text x="926" y="248" font-size="11.5" fill="#d6c08a">调度本体不随包发布；心跳账本与免打扰闸在包内。</text>
+  <text x="926" y="271" font-size="11.5" fill="#d6c08a">不想被主动打扰时：/dnd 或写入免打扰状态。</text>
+  <line x1="902" y1="300" x2="884" y2="300" stroke="#f59e0b" stroke-width="2.4" marker-end="url(#arrowAmber)"/>
+
+  <!-- 可选陪看 -->
+  <rect x="904" y="330" width="332" height="250" rx="16" fill="#0d2036" stroke="#a78bfa" stroke-width="1.6" stroke-dasharray="8 6"/>
+  <text x="926" y="362" font-size="16" font-weight="700" fill="#d8c8ff">可选 · 陪看（extras/watch-together）</text>
+  <rect x="926" y="378" width="288" height="40" rx="10" fill="#1c2a4a" stroke="#6d5bd0" stroke-width="1.3"/>
+  <text x="1070" y="403" text-anchor="middle" font-size="12.5" fill="#e6dcff">浏览器扩展：在抖音页按快捷键递链接</text>
+  <line x1="1070" y1="418" x2="1070" y2="430" stroke="#a78bfa" stroke-width="1.8" marker-end="url(#arrowPurple)"/>
+  <rect x="926" y="436" width="288" height="54" rx="10" fill="#1c2a4a" stroke="#6d5bd0" stroke-width="1.3"/>
+  <text x="1070" y="458" text-anchor="middle" font-size="13" font-weight="700" fill="#e6dcff">本机看片管线</text>
+  <text x="1070" y="476" text-anchor="middle" font-size="11.5" fill="#c9bdf5">抽帧 + 本地小视觉模型 + 语音转写</text>
+  <line x1="1070" y1="490" x2="1070" y2="506" stroke="#a78bfa" stroke-width="1.8" marker-end="url(#arrowPurple)"/>
+  <rect x="926" y="510" width="288" height="40" rx="10" fill="#1c2a4a" stroke="#6d5bd0" stroke-width="1.3"/>
+  <text x="1070" y="535" text-anchor="middle" font-size="12.5" fill="#e6dcff">合成时间线文字稿 → 交给你的助手陪看</text>
+  <text x="926" y="568" font-size="11" fill="#b9a8e8">宿主桥接需自备，未随包发布；模型权重也不自带。</text>
+
+  <!-- 数据都在本地 -->
+  <rect x="904" y="600" width="332" height="140" rx="16" fill="#0d2436" stroke="#2a6f6b" stroke-width="1.5"/>
+  <text x="926" y="632" font-size="15" font-weight="700" fill="#7fe3d4">数据都在你自己的机器上</text>
+  <text x="926" y="658" font-size="12" fill="#a9d1d6">· 真实聊天、情绪、记忆、日记、密钥</text>
+  <text x="926" y="677" font-size="12" fill="#a9d1d6">  一概不随包发布，也不上传到我们这里</text>
+  <text x="926" y="698" font-size="12" fill="#a9d1d6">· 运行时产物只写进你指定的 workspacePath</text>
+
+  <!-- ============ 底部：工作区与工具 ============ -->
+  <line x1="600" y1="630" x2="600" y2="658" stroke="#38bdf8" stroke-width="2" marker-end="url(#arrow)"/>
+  <text x="612" y="650" font-size="11.5" fill="#7dd3fc">写入 / 读取</text>
+
+  <rect x="44" y="664" width="836" height="240" rx="18" fill="#0b2138" stroke="#2f7fa8" stroke-width="1.6"/>
+  <text x="66" y="696" font-size="16" font-weight="700" fill="#f2fbff">你的工作区 workspacePath</text>
+  <text x="322" y="696" font-size="12.5" fill="#7dd3fc">真实数据只存在这里；仓库里带的是空白模板与全虚构示例</text>
+
+  <!-- 文件树 -->
+  <rect x="62" y="712" width="404" height="176" rx="12" fill="#071626" stroke="#173a52" stroke-width="1.2"/>
+  <g class="mono" font-size="12.5" fill="#8fb3cc">
+    <text x="78" y="734"><tspan fill="#d6f1ff">workspace/</tspan><tspan fill="#5f86a0">              ← 你的 workspacePath</tspan></text>
+    <text x="78" y="750.5"><tspan fill="#7dd3fc">├─ emotion/v3/</tspan>     情绪状态与历史</text>
+    <text x="78" y="767"><tspan fill="#7dd3fc">├─ emotion/urge/</tspan>   情绪条记录</text>
+    <text x="78" y="783.5"><tspan fill="#7dd3fc">├─ body/</tspan>           状态节律</text>
+    <text x="78" y="800"><tspan fill="#fbbf24">├─ experience/</tspan>     经历账（唯一底稿）</text>
+    <text x="78" y="816.5"><tspan fill="#7dd3fc">├─ language/</tspan>       用语本</text>
+    <text x="78" y="833"><tspan fill="#7dd3fc">├─ memory-box/</tspan>     记忆箱与垃圾桶</text>
+    <text x="78" y="849.5"><tspan fill="#7dd3fc">├─ thoughts/</tspan>       念头本</text>
+    <text x="78" y="866"><tspan fill="#7dd3fc">├─ heartbeat/</tspan>      心跳账本</text>
+    <text x="78" y="882.5"><tspan fill="#7dd3fc">└─ diary/</tspan>          日记（由外部流程写入）</text>
+  </g>
+
+  <!-- 工具与说明 -->
+  <text x="490" y="736" font-size="14" font-weight="700" fill="#7dd3fc">命令行工具 tools/ · 只读查看、审计与自检</text>
+  <g class="mono" font-size="12" fill="#a7f3d0">
+    <text x="490" y="762">$ node tools/emotion.cjs --digest 2026-12-23</text>
+    <text x="490" y="786">$ node tools/ledger.cjs stats</text>
+    <text x="490" y="810">$ node tools/language.cjs status</text>
+    <text x="490" y="834">$ node tools/selfcheck.cjs</text>
+  </g>
+  <text x="490" y="864" font-size="12" fill="#9fb8cc">模板 templates/ · 示例 examples/ · 冒烟 tests/run-all.mjs</text>
+  <text x="490" y="886" font-size="11.5" fill="#7f9bb3">示例里的阿澈与小满全是编的；真实经历只该留在你自己的机器上。</text>
+</svg>

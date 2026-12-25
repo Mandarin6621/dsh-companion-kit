@@ -99,12 +99,5 @@
     "@types/ws": "^8.5.12",
     "typescript": "^5.9.0",
     "vitest": "^3.2.0"
-  },
-  "scripts": {
-    "build": "./scripts/build.sh",
-    "test": "vitest run",
-    "replay": "node scripts/replay.mjs",
-    "verify:injected-context": "node scripts/verify-injected-context.mjs",
-    "verify:lan-management": "node scripts/verify-lan-management.mjs"
   }
 }

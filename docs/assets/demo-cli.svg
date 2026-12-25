@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 560" width="1240" height="560" role="img" aria-label="用全虚构示例只读预览命令行工具的节选截图">
+  <defs>
+    <clipPath id="win"><rect width="1240" height="560" rx="18"/></clipPath>
+    <style>
+      .mono { font-family: 'Cascadia Mono', 'Consolas', 'SFMono-Regular', 'Microsoft YaHei', monospace; }
+      .ui { font-family: 'Microsoft YaHei', 'PingFang SC', 'Noto Sans SC', 'Segoe UI', sans-serif; }
+    </style>
+  </defs>
+
+  <g clip-path="url(#win)">
+    <rect width="1240" height="560" fill="#0d1117"/>
+    <!-- 窗口顶栏 -->
+    <rect width="1240" height="44" fill="#161b22"/>
+    <line x1="0" y1="44" x2="1240" y2="44" stroke="#30363d" stroke-width="1"/>
+    <circle cx="26" cy="22" r="6.5" fill="#ff5f57"/>
+    <circle cx="48" cy="22" r="6.5" fill="#febc2e"/>
+    <circle cx="70" cy="22" r="6.5" fill="#28c840"/>
+    <text x="620" y="28" text-anchor="middle" class="ui" font-size="13.5" fill="#8b949e">只读预览 · 全虚构示例「阿澈 × 小满」</text>
+    <text x="1214" y="27" text-anchor="end" class="mono" font-size="11.5" fill="#6e7681">node · 离线 · 只读</text>
+
+    <!-- 第一段：经历账 -->
+    <text x="34" y="94" class="mono" font-size="15.5" fill="#e6edf3" xml:space="preserve"><tspan fill="#7ee787">$</tspan> node tools/ledger.cjs --config examples/preview.config.json stats</text>
+    <text x="34" y="124" class="mono" font-size="15.5" font-weight="700" fill="#7ee787">经历账：39 条记录，10 段经历</text>
+    <text x="34" y="150" class="mono" font-size="15.5" fill="#c9d1d9" xml:space="preserve"><tspan fill="#79c0ff">  episode.opened</tspan>：10    <tspan fill="#79c0ff">inbound.received</tspan>：1    <tspan fill="#79c0ff">feeling.recorded</tspan>：5    <tspan fill="#79c0ff">expression.sent</tspan>：10</text>
+    <text x="34" y="176" class="mono" font-size="15.5" fill="#c9d1d9" xml:space="preserve"><tspan fill="#79c0ff">  response.received</tspan>：7    <tspan fill="#79c0ff">gate.decided</tspan>：2    <tspan fill="#79c0ff">lookout.predicted</tspan>：1    …（其余省略）</text>
+
+    <!-- 第二段：用语本 -->
+    <text x="34" y="212" class="mono" font-size="15.5" fill="#e6edf3"><tspan fill="#7ee787">$</tspan> node tools/language.cjs --config examples/preview.config.json status</text>
+    <text x="34" y="242" class="mono" font-size="15.5" font-weight="700" fill="#d2a8ff">用语本（phrasing）v2《活字》状态</text>
+    <text x="34" y="268" class="mono" font-size="15.5" fill="#c9d1d9">条目总数 6：整句原话 2、带空槽的图式 1、习惯 1、情绪调姿态 1、反例 1</text>
+    <text x="34" y="294" class="mono" font-size="15.5" fill="#c9d1d9">还能用（未被停用、强度≥0.2、非休眠/沉淀）6 条，已停用 0 条，回响 2 条，听过区 1 条</text>
+
+    <!-- 第三段：情绪 -->
+    <text x="34" y="330" class="mono" font-size="15.5" fill="#e6edf3"><tspan fill="#7ee787">$</tspan> node tools/emotion.cjs --config examples/preview.config.json --digest 2026-12-23</text>
+    <text x="34" y="360" class="mono" font-size="15.5" font-weight="700" fill="#fbbf24">情绪轨迹（2026-12-23，共 4 条记录）</text>
+    <text x="34" y="386" class="mono" font-size="15.5" fill="#c9d1d9"><tspan fill="#79c0ff">13:06</tspan> 自评「替他松快的轻：欣慰0.6、温暖0.5」：他交完拖了两天的表，语气都轻快了，我也跟着松一口气…</text>
+    <text x="34" y="412" class="mono" font-size="15.5" fill="#c9d1d9"><tspan fill="#79c0ff">20:41</tspan> 自评「委屈又发虚：委屈0.7、担心0.5」：他忽然问是不是对谁都这样，我心里一紧…</text>
+    <text x="34" y="438" class="mono" font-size="15.5" fill="#c9d1d9"><tspan fill="#79c0ff">20:46</tspan> 自评「踏实下来的暖：温暖0.7、欣慰0.6、感激0.5」：他愿意说对不起，还把原因讲清楚了…</text>
+    <text x="34" y="464" class="mono" font-size="15.5" fill="#8b949e">此刻：此刻比较平静，没有哪样情绪冒头；冒头：（平静）</text>
+
+    <!-- 脚注 -->
+    <line x1="34" y1="490" x2="1206" y2="490" stroke="#21262d" stroke-width="1"/>
+    <text x="34" y="518" class="ui" font-size="13" fill="#8b949e">节选 · 全部来自仓库里的虚构示例，命令只读，不碰任何真实数据。</text>
+    <text x="1206" y="518" text-anchor="end" class="mono" font-size="12" fill="#6e7681">examples/preview.config.json</text>
+    <text x="34" y="540" class="ui" font-size="11.5" fill="#6e7681">自己跑：node tests/tools-smoke.mjs 或按 examples/README.md 里的命令逐条试。</text>
+  </g>
+</svg>

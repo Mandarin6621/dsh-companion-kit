@@ -168,8 +168,8 @@ export class MediaStore {
                 const path = await this.copyFileRef(file.slice('file://'.length), ref.kind);
                 return path === undefined ? undefined : { path, kind: ref.kind };
             }
-            // 2026-12-21 local fix: Napuketto turns inbound QQ images into a
-            // bare absolute file path (e.g. ...\nt_data\Emoji\emoji-recv\...).
+            // Local fix: some OneBot 11 implementations turn inbound QQ images
+            // into a bare absolute file path (e.g. ...\nt_data\Emoji\emoji-recv\...).
             // It is neither a URL, base64, file:// nor a hash. Only read it
             // after copyFileRef has enforced realpath containment in fileRefRoots.
             if (isAbsolute(file)) {

@@ -27,7 +27,7 @@
 ## 隔离方式与边界
 
 1. **仓库副本**：用本地 `git clone` 把仓库克隆到仓库外的隔离目录，所有命令都在副本里执行；只在最后把本报告写回原仓库 `docs/`。未做 `git commit` / `push`。
-2. **不碰实机数据**：没有写入、覆盖或删除实机 DSH 的数据；没有执行真实 QQ 的启动脚本；没有停止/重启任何已有进程；没有联网下载模型、依赖或访问抖音。没有使用实机 QQ 的 DSH 端口、Napuketto 的 3001 端口或桌宠端口作为测试端口。
+2. **不碰实机数据**：没有写入、覆盖或删除实机 DSH 的数据；没有执行真实 QQ 的启动脚本；没有停止/重启任何已有进程；没有联网下载模型、依赖或访问抖音。没有使用实机 QQ 的 DSH 端口、QQ 适配端的 3001 端口或桌宠端口作为测试端口。
 3. **DSH 独立 home**：DSH 自带的 `dsh-home-paths` 按 `$DSH_HOME` → `~/.dsh` 的顺序解析 home（`resolveDshHome`）。本次把 `$DSH_HOME` 和 `$DSH_AGENTS_HOME` 都指向隔离目录，并清掉从父环境继承的 `DSH_PROFILE*` / `DSH_SESSION_ID` / `DSH_WEB_URL` 等变量。
 4. **新 profile**：在隔离 home 下新建 profile `iso-companion`（自定义名，非内置模板）。它的 `dsh.profile.bundles` 为 `@deepseek-ai/dsh-base`、`@deepseek-ai/dsh-web-app`、`dsh-onebot-qq`。配置写的是假 QQ `100000001`、假 token、回环假 OneBot 地址 `ws://127.0.0.1:64449`，数据/媒体/免打扰状态全部落在隔离目录；Web 服务只监听 `127.0.0.1:64450`。
 5. **依赖怎么来的（重要限制）**：因为没有网络，没有执行 pnpm / `dsh plugin add`。做法是从本机已有 profile 的 `node_modules` 复制依赖（**不含** `dsh-onebot-qq` 和无关的 `envoy-dsh`），再把克隆副本里 `plugin/dsh-onebot-qq` 整包（113 个文件）放到隔离 profile 的 `node_modules/dsh-onebot-qq`。DSH 自带的 peer 依赖由宿主解析。所以这是“**全新隔离 home + 新 profile**”，**不是**“全新依赖树从零安装”的验证。
@@ -117,7 +117,7 @@ dsh web: http://127.0.0.1:64450/?token=<已省略>
 测试结束后只结束了本次启动的两个进程（隔离 DSH 和假 OneBot；终止前按命令行里的隔离目录标记确认过）。之后：
 
 - 测试端口不再监听，未留下带隔离标记的进程；
-- 实机监听端口的属主没变，关键常驻进程的 PID、命令行哈希与基线一致（包括 qqbot 的 DSH 宿主、Napuketto、桌宠/桌宠桥接、桌面端宿主）；
+- 实机监听端口的属主没变，关键常驻进程的 PID、命令行哈希与基线一致（包括 QQ 机器人的 DSH 宿主、QQ 适配端、桌宠/桌宠桥接、桌面端宿主）；
 - 期间实机 qqbot 一直在运行，`~/.dsh` 的 `profiles/qqbot`（11 个非 `node_modules` 文件）、`memory-vault`（16 个文件）、`logs`（3 个文件）的 SHA-256 与基线完全一致；`media/onebot` 的会话映射、`sessions` 里 2 个会话归档、`storages` 里 2 个会话缓存有变动——这些对应仍在运行的实机会话（本次测试会话本身就跑在实机 qqbot 里），属于实机运行中的正常写入，隔离进程的 `DSH_HOME` 全程只指向隔离目录。没有发现隔离测试在实机目录留下新文件。
 
 ## 三、陪看组件：静态通过；运行未验
@@ -156,3 +156,7 @@ dsh web: http://127.0.0.1:64450/?token=<已省略>
 - 离线安装路径这次靠复制已有 `node_modules` 才完成；如果只按“干净机器”理解，这不算完整试装。建议公开发布前再用能联网的干净 VM 走一次上游安装 + 替换，并用真实账号做一轮真正的收发。
 
 本次没有发现需要修改的源码 bug；没有改任何插件逻辑或工具逻辑。
+
+## 后续变更（2026-12-25 晚补记）
+
+本报告记录的是提交 `4e76538` 时点的试装结果，以上结论在写报告时属实。之后到 v0.1.0 预览版发布前，仓库只做了这些不影响试装结论的变动：重写根 README 并补配图（`docs/assets/` 三张自制 SVG）、新增公开离线冒烟测试（`tests/`，四组全过，见 [tests/README.md](../tests/README.md)）、新增 `CHANGELOG.md`、根 `LICENSE` 版权署名改为 `Mandarin6621`、插件包 `package.json` 删除未随包发布的上游 `scripts` 段落。插件功能代码、工具脚本与示例数据未改（另把 `lib/media.js` 里一处注释中的适配端名字改成泛称，逻辑没动）。本报告列出的「未验证」项目前仍未验证。

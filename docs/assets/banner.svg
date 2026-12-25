@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" width="1200" height="300" role="img" aria-label="DSH Companion Kit：给接进 QQ 的 AI 助手，加一层慢慢长大的陪伴">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#06172b"/>
+      <stop offset="0.55" stop-color="#0c2d49"/>
+      <stop offset="1" stop-color="#10526b"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#38bdf8" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="whale" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8be9ff"/>
+      <stop offset="0.55" stop-color="#38a8f0"/>
+      <stop offset="1" stop-color="#3568d4"/>
+    </linearGradient>
+    <linearGradient id="belly" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e0f7ff" stop-opacity="0.85"/>
+      <stop offset="1" stop-color="#93d9ff" stop-opacity="0.2"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="300" rx="28" fill="url(#bg)"/>
+  <circle cx="1010" cy="128" r="230" fill="url(#glow)"/>
+
+  <!-- 远处的小气泡 -->
+  <g fill="#9fdcff" opacity="0.5">
+    <circle cx="862" cy="78" r="3"/>
+    <circle cx="880" cy="56" r="2"/>
+    <circle cx="1152" cy="82" r="2.5"/>
+    <circle cx="1168" cy="112" r="1.8"/>
+    <circle cx="908" cy="232" r="2.2"/>
+  </g>
+
+  <!-- 小鲸鱼 -->
+  <g transform="translate(4,-4)">
+    <!-- 水柱 -->
+    <g fill="#9fdcff" opacity="0.9">
+      <path d="M 1008 86 C 1000 66 1000 54 1008 42 C 1014 54 1016 68 1012 86 Z"/>
+      <path d="M 1014 86 C 1024 70 1036 62 1050 60 C 1044 74 1032 84 1018 90 Z"/>
+      <path d="M 1004 86 C 992 74 978 70 964 72 C 972 84 986 90 1002 90 Z"/>
+    </g>
+    <!-- 尾巴 -->
+    <path d="M 1098 164 C 1126 160 1148 138 1154 108 C 1172 120 1182 142 1178 164 C 1192 148 1210 138 1230 138 C 1226 166 1208 188 1182 198 C 1154 208 1124 200 1104 184 Z" fill="url(#whale)"/>
+    <!-- 身体 -->
+    <path d="M 918 148 C 918 104 964 80 1020 86 C 1086 94 1122 138 1110 176 C 1098 214 1048 232 996 224 C 952 217 918 188 918 148 Z" fill="url(#whale)"/>
+    <!-- 肚皮 -->
+    <path d="M 936 176 C 976 208 1044 218 1100 184 C 1088 214 1044 230 996 224 C 968 220 946 204 936 176 Z" fill="url(#belly)"/>
+    <!-- 眼睛 -->
+    <circle cx="968" cy="148" r="8" fill="#f4fcff"/>
+    <circle cx="966" cy="149" r="4.2" fill="#08243d"/>
+    <circle cx="964.6" cy="147.4" r="1.5" fill="#ffffff"/>
+    <!-- 腮红 -->
+    <ellipse cx="986" cy="168" rx="10" ry="5" fill="#ffb3d1" opacity="0.55"/>
+    <!-- 小鳍 -->
+    <path d="M 1012 178 C 1024 192 1040 200 1054 198 C 1046 184 1032 174 1012 170 Z" fill="#2f7fd6" opacity="0.9"/>
+  </g>
+
+  <!-- 波浪 -->
+  <path d="M 0 268 C 120 250 220 284 340 270 C 460 256 560 286 700 272 C 830 258 960 284 1080 268 C 1120 262 1165 264 1200 270 L 1200 300 L 0 300 Z" fill="#082941" opacity="0.85"/>
+  <path d="M 0 282 C 140 268 260 290 400 280 C 540 270 640 292 780 282 C 920 272 1040 292 1200 280 L 1200 300 L 0 300 Z" fill="#38bdf8" opacity="0.12"/>
+
+  <!-- 文字 -->
+  <text x="72" y="82" font-family="'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif" font-size="15" letter-spacing="4" fill="#7dd3fc">DSH · QQ COMPANION KIT</text>
+  <text x="70" y="158" font-family="'Segoe UI','Microsoft YaHei','PingFang SC',sans-serif" font-size="62" font-weight="800" fill="#f2fbff">DSH Companion Kit</text>
+  <text x="74" y="208" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="26" fill="#d5eefb">给接进 QQ 的 AI 助手，加一层慢慢长大的陪伴</text>
+
+  <!-- 标签 -->
+  <g font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="15" fill="#a9e7ff">
+    <rect x="74" y="228" width="80" height="32" rx="16" fill="#38bdf8" fill-opacity="0.12" stroke="#2e93b8"/>
+    <text x="114" y="249" text-anchor="middle">情绪</text>
+    <rect x="166" y="228" width="80" height="32" rx="16" fill="#38bdf8" fill-opacity="0.12" stroke="#2e93b8"/>
+    <text x="206" y="249" text-anchor="middle">记忆</text>
+    <rect x="258" y="228" width="80" height="32" rx="16" fill="#38bdf8" fill-opacity="0.12" stroke="#2e93b8"/>
+    <text x="298" y="249" text-anchor="middle">分寸</text>
+    <rect x="350" y="228" width="80" height="32" rx="16" fill="#38bdf8" fill-opacity="0.12" stroke="#2e93b8"/>
+    <text x="390" y="249" text-anchor="middle">主动</text>
+    <rect x="442" y="228" width="106" height="32" rx="16" fill="#38bdf8" fill-opacity="0.12" stroke="#2e93b8"/>
+    <text x="495" y="249" text-anchor="middle">自己的念头</text>
+  </g>
+</svg>

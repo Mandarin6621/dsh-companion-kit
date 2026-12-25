@@ -253,6 +253,8 @@ node tools/session-memory.cjs selftest    # 在临时目录里 build/search/show
 
 汇总经历账、记忆箱、情绪、用语本、状态节律、心跳、预判、表达关、日记、长期记忆、桥接日志与用量，打印摘要，并把快照写到 `<selfcheckDir>/_data/<date>.json`。用量一节通过 `cost-scan.cjs` 统计会话存档；`cost-scan.cjs` 不可用或存档为空时只影响这一节。
 
+> **条数口径：** 摘要里的「记忆箱 共 N 条」是 `memory-box/box.jsonl` 的全部行数（包含原料、事件更新、结论、私箱、垃圾桶等各类记录），不是独立事件或记忆的条数。示例的 61 行对应 30 条原料、10 条事件更新、3 条结论等。
+
 ```bash
 node tools/selfcheck.cjs                     # 打印摘要并写快照
 node tools/selfcheck.cjs --json              # 打印原始采集结果（同样写快照）
